@@ -15,9 +15,8 @@ export const SITE_CONFIG = {
       priceEur: 39,
       priceLabel: '€39',
       devices: 3,
-      // Update with live Creem productId & checkoutUrl right after creating €39 SKU in Creem
-      productId: '',
-      checkoutUrl: '',
+      productId: 'prod_6y556UexAubqZ6O7YnwVzr',
+      checkoutUrl: 'https://www.creem.io/product/prod_6y556UexAubqZ6O7YnwVzr',
     },
     team: {
       nameDe: 'RechnungLokal Kanzlei & Team',
@@ -26,9 +25,8 @@ export const SITE_CONFIG = {
       priceEur: 99,
       priceLabel: '€99',
       devices: 10,
-      // Update with live Creem productId & checkoutUrl right after creating €99 SKU in Creem
-      productId: '',
-      checkoutUrl: '',
+      productId: 'prod_3IyogDTXtnfFK8744cMbcF',
+      checkoutUrl: 'https://www.creem.io/product/prod_3IyogDTXtnfFK8744cMbcF',
     },
   },
   services: {
