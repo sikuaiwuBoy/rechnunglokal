@@ -1,0 +1,33 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import LandingPageContent from '../../components/LandingPageContent.astro';
+import { SITE_CONFIG } from '../../config/site';
+
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'SoftwareApplication',
+    name: 'RechnungLokal — Offline EU E-Invoice Viewer, Validator, PDF & DATEV Exporter',
+    inLanguage: 'en',
+    applicationCategory: 'BusinessApplication',
+    operatingSystem: 'Windows, macOS, Linux (100% Browser-Local)',
+    url: `${SITE_CONFIG.siteUrl}/en/`,
+    offers: [
+      { '@type': 'Offer', price: '0', priceCurrency: 'EUR', name: 'Basis' },
+      { '@type': 'Offer', price: '39.00', priceCurrency: 'EUR', name: 'Pro (One-Time)' },
+      { '@type': 'Offer', price: '99.00', priceCurrency: 'EUR', name: 'Practice & Team (One-Time)' },
+    ],
+    description:
+      'Zero-upload browser-local viewer and validator for Peppol BIS 3.0 (UBL 2.1), German XRechnung 3.0, ZUGFeRD 2.x, and Factur-X with printable A4 PDF and DATEV/Excel batch exports.',
+  },
+];
+---
+
+<BaseLayout
+  title="Offline Peppol UBL 2.1, XRechnung & ZUGFeRD Viewer, PDF & DATEV Exporter | RechnungLokal"
+  description="100% browser-local GDPR-safe EU e-invoice tool for Belgium, Germany & France: render pure XML as printable A4 PDF, audit EN 16931 VAT math, and batch export DATEV & Excel CSV."
+  locale="en"
+  jsonLd={jsonLd}
+>
+  <LandingPageContent locale="en" />
+</BaseLayout>

@@ -1,0 +1,38 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { SITE_CONFIG } from '../config/site';
+---
+
+<BaseLayout
+  title="AGB & 14 Tage Geld-zurück-Garantie | RechnungLokal"
+  description="Nutzungsbedingungen, Einmalzahlung und 14-tägige Rückerstattungsgarantie für RechnungLokal."
+  locale="de"
+>
+  <article class="mx-auto max-w-3xl px-4 py-12 sm:px-6 space-y-6 text-sm leading-relaxed text-slate-700">
+    <h1 class="text-3xl font-extrabold tracking-tight text-slate-900">AGB &amp; 14-Tage-Rückerstattungsgarantie</h1>
+    <section class="space-y-3">
+      <h2 class="text-lg font-bold text-slate-900">1. Leistungsumfang &amp; Einmalzahlung</h2>
+      <p>
+        Die Basis-Funktionen (Einzelrechnung lesen, prüfen, A4-PDF erzeugen sowie Stapel-Vorschau bis 3 Belege) sind
+        dauerhaft kostenlos. Die kostenpflichtigen Lizenzen <strong>Pro (€39 einmalig, bis 3 Geräte)</strong> und{' '}
+        <strong>Kanzlei &amp; Team (€99 einmalig, bis 10 Geräte)</strong> sind unbefristete Einmalzahlungen ohne
+        wiederkehrendes Abonnement.
+      </p>
+      <h2 class="text-lg font-bold text-slate-900">2. 14 Tage bedingungslose Geld-zurück-Garantie</h2>
+      <p>
+        Sollte der DATEV-CSV-Export oder Stapel-Workflow nicht zu Ihrer Buchhaltungssoftware passen, erstatten wir
+        innerhalb von <strong>14 Tagen ab Kaufdatum</strong> den vollen Kaufpreis unkompliziert zurück. Eine kurze
+        E-Mail mit Ihrer Bestellnummer an{' '}
+        <a href={`mailto:${SITE_CONFIG.supportEmail}`} class="font-semibold text-emerald-700 hover:underline">
+          {SITE_CONFIG.supportEmail}
+        </a>{' '}
+        genügt.
+      </p>
+      <h2 class="text-lg font-bold text-slate-900">3. Gewährleistung &amp; Steuerhinweis</h2>
+      <p>
+        Alle Prüfungen orientieren sich an EN 16931, XRechnung 3.0 und Peppol BIS Billing 3.0, ersetzen aber keine
+        individuelle Prüfung durch einen Steuerberater.
+      </p>
+    </section>
+  </article>
+</BaseLayout>

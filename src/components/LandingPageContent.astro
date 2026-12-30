@@ -1,0 +1,514 @@
+---
+import RechnungLokalApp from './RechnungLokalApp';
+import { SITE_CONFIG, type Locale } from '../config/site';
+import { UI_STRINGS } from '../config/i18n';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const t = UI_STRINGS[locale];
+
+const proMailto = `mailto:${SITE_CONFIG.supportEmail}?subject=${encodeURIComponent(
+  locale === 'de'
+    ? 'Bestellung RechnungLokal Pro (€39 einmalig)'
+    : locale === 'fr'
+      ? 'Commande RechnungLokal Pro (€39 unique)'
+      : 'Order RechnungLokal Pro (€39 one-time)'
+)}`;
+const teamMailto = `mailto:${SITE_CONFIG.supportEmail}?subject=${encodeURIComponent(
+  locale === 'de'
+    ? 'Bestellung RechnungLokal Kanzlei & Team (€99 einmalig)'
+    : locale === 'fr'
+      ? 'Commande RechnungLokal Cabinet & Équipe (€99 unique)'
+      : 'Order RechnungLokal Practice & Team (€99 one-time)'
+)}`;
+const b2bMailto = `mailto:${SITE_CONFIG.supportEmail}?subject=${encodeURIComponent(
+  locale === 'de'
+    ? 'Anfrage individuelle E-Rechnungs- / DATEV-Schnittstelle (€249+)'
+    : locale === 'fr'
+      ? 'Demande pipeline Factur-X / Peppol sur mesure (€249+)'
+      : 'Custom EU E-Invoice / DATEV / Peppol Pipeline Inquiry (€249+)'
+)}`;
+
+const COPY = {
+  de: {
+    compareTitle: 'Warum Buchhalter & Kanzleien von Quba & Cloud-Prüfern zu RechnungLokal wechseln',
+    compareRows: [
+      ['Datenschutz (DSGVO)', '100% lokal im Browser (0 Bytes Upload)', 'Lokal (nur Desktop)', 'Upload auf Fremdserver (DSGVO-Risiko)'],
+      ['XRechnung XML → druckbares A4-PDF', '1-Klick Vektor-PDF inkl. BT-Nummern', 'Offener Feature-Wunsch (#226)', 'Oft Wasserzeichen / Abo'],
+      ['Monatsstapel (50–500 Belege)', 'Stapelprüfung + Ampel-Report in Sekunden', 'Nur 1 Datei gleichzeitig', 'Meist Stückzahl-Limit / Abo'],
+      ['DATEV-CSV (EXTF / SKR03 & SKR04)', 'UTF-8 BOM, Semikolon, Komma, BU-Schlüssel', 'Nicht vorhanden', '€19–€69 / Monat SaaS'],
+      ['Betriebssysteme', 'Windows, macOS & Linux ohne Installation', 'Installationspflicht / Linux-Bugs', 'Browser (mit Cloud-Zwang)'],
+    ],
+    colUs: 'RechnungLokal',
+    colQuba: 'Kostenlose Einzel-Viewer',
+    colCloud: 'Cloud-Validator / SaaS',
+    mandatesTitle: 'EU E-Rechnungspflicht 2026–2027 auf einen Blick',
+    mandates: [
+      {
+        flag: 'DE',
+        title: 'Deutschland: E-Rechnungspflicht ab 01.01.2027',
+        body: 'Seit 2025 Pflicht zum Empfang; ab 01.01.2027 müssen Unternehmen > 800.000 € Vorjahresumsatz B2B-E-Rechnungen (XRechnung / ZUGFeRD) ausstellen. Formfehler im XML gefährden den Vorsteuerabzug.',
+      },
+      {
+        flag: 'FR',
+        title: 'Frankreich: Factur-X B2B Rollout 2026–2027',
+        body: 'Alle umsatzsteuerpflichtigen Unternehmen müssen Factur-X empfangen können; schrittweise Ausstellpflicht 2026–2027. Hohe Anforderungen an RGPD-konforme Belegprüfung.',
+      },
+      {
+        flag: 'BE',
+        title: 'Belgien: Peppol BIS 3.0 (UBL 2.1) Pflicht',
+        body: 'Verpflichtend für alle belgischen MwSt.-Unternehmen seit 2026. Bußgelder ab 1.500 € bei Verstößen — E-Rechnungssoftware ist in Belgien zu 120 % steuerlich absetzbar.',
+      },
+    ],
+    pricingBadge: 'Einmalzahlung • Kein Abo • Inkl. MwSt.-Rechnung',
+    pricingTitle: 'Einzelprüfung dauerhaft gratis. Stapel & DATEV einmalig freischalten.',
+    pricingSub: 'Testen Sie 3 Belege im Stapel sowie alle PDF-Exporte kostenlos — zahlen Sie erst, wenn der DATEV-Import in Ihrem System exakt passt.',
+    tiers: [
+      {
+        badge: 'Dauerhaft €0',
+        name: 'Basis (Einzelbelege)',
+        price: '€0',
+        period: 'dauerhaft kostenlos • ohne Konto',
+        highlight: false,
+        features: [
+          'Unbegrenzte Einzelrechnungen lesen & prüfen',
+          'ZUGFeRD 2.x, XRechnung 3.0, Factur-X & Peppol UBL 2.1',
+          '1-Klick A4-Vektor-PDF aus reinem XML (inkl. BT-Nummern)',
+          'EN 16931 Vorsteuer- & Steuer-Arithmetikprüfung',
+          'Stapel-Vorschau bis 3 Rechnungen (inkl. DATEV-CSV Test)',
+        ],
+        cta: 'Direkt oben kostenlos testen ↑',
+        action: 'scroll' as const,
+      },
+      {
+        badge: 'Beliebteste Wahl',
+        name: 'RechnungLokal Pro',
+        price: '€39',
+        period: 'einmalig • 3 Geräte • kein Abo',
+        highlight: true,
+        features: [
+          'Unbegrenzte Monatsstapel (50–500+ PDF/XML auf einmal)',
+          'DATEV Buchungsstapel CSV (EXTF, SKR03/SKR04, BU-Schlüssel)',
+          'Excel-Übersicht & Positionslisten (UTF-8 BOM, Semikolon)',
+          '100% Offline-Betrieb nach einmaliger Aktivierung',
+          '14 Tage Geld-zurück-Garantie • EU-MwSt.-Rechnung via Creem',
+        ],
+        cta: 'Pro Lizenz erwerben (€39 einmalig) →',
+        action: 'pro' as const,
+      },
+      {
+        badge: 'Steuerberater & Teams',
+        name: 'Kanzlei & Team',
+        price: '€99',
+        period: 'einmalig • bis 10 Arbeitsplätze',
+        highlight: false,
+        features: [
+          'Alles aus RechnungLokal Pro für bis zu 10 PCs/Mitarbeiter',
+          'Ideal für Steuerkanzleien & Buchhaltungsabteilungen',
+          'Kein laufendes SaaS-Abo (spart €300–€800 / Jahr)',
+          'Priorisierter direkter Entwickler-Support (< 12h)',
+          '14 Tage Geld-zurück-Garantie • B2B-Rechnung',
+        ],
+        cta: 'Kanzlei-Lizenz anfragen (€99 einmalig) →',
+        action: 'team' as const,
+      },
+    ],
+    b2bBadge: 'Individuelle E-Rechnungs-Integration • Festpreis nach Abnahme',
+    b2bTitle: 'Brauchen Sie eine automatische ERP-, DATEV- oder Peppol-Pipeline im eigenen Haus?',
+    b2bBody:
+      'Wir entwickeln maßgeschneiderte Offline-Skripte (Node.js / Python), automatische Ordner-Überwachung für PDF/A-3-Eingänge oder ERP-Anbindungen (DATEV, Odoo, SAP, WooCommerce) zum transparenten Festpreis ab €249 — Zahlung erst nach erfolgreicher Test-Abnahme.',
+    b2bCta: 'Unverbindlich anfragen (ab €249) →',
+    faqTitle: 'Häufige Fragen zur E-Rechnung & DSGVO',
+    faqs: [
+      {
+        q: 'Werden meine Rechnungen wirklich nicht auf einen Server hochgeladen?',
+        a: 'Korrekt. Jede PDF/A-3-Dekompression, XML-Analyse, PDF-Erzeugung und DATEV-CSV-Erstellung läuft zu 100 % im Arbeitsspeicher Ihres Browsers. Nach dem Laden der Seite können Sie das WLAN trennen und weiterarbeiten.',
+      },
+      {
+        q: 'Kann ich eine reine XRechnung-XML als druckbares PDF für meinen Ordner speichern?',
+        a: 'Ja. Anders als reine XML-Prüfer erzeugt RechnungLokal direkt lokal ein sauberes A4-Vektor-PDF mit Absender, Empfänger, Positionen, Steueraufschlüsselung, IBAN und optionalen EN-16931-BT-Nummern.',
+      },
+      {
+        q: 'Funktioniert der DATEV-CSV-Export mit deutschem Excel und DATEV Unternehmen online / Kanzlei-Rechnungswesen?',
+        a: 'Ja. Der Export nutzt UTF-8 mit BOM (keine zerschossenen Umlaute), Semikolon-Trennzeichen, deutsches Dezimalkomma, DDMM-Belegdatum sowie automatische SKR03/SKR04-Konto- und BU-Schlüssel-Zuordnung. Testen Sie den Import vor dem Kauf kostenlos mit bis zu 3 Belegen.',
+      },
+      {
+        q: 'Ist RechnungLokal Pro ein Abo oder eine echte Einmalzahlung?',
+        a: 'Eine echte Einmalzahlung (€39 für 3 Geräte bzw. €99 für Kanzleien bis 10 Geräte). Es gibt keine automatische Verlängerung, kein Zwangs-Konto und eine 14-tägige Geld-zurück-Garantie.',
+      },
+    ],
+  },
+  fr: {
+    compareTitle: 'Pourquoi les PME et experts-comptables préfèrent RechnungLokal aux outils cloud',
+    compareRows: [
+      ['Confidentialité (RGPD)', '100% local dans le navigateur (0 octet envoyé)', 'Local (desktop uniquement)', 'Envoi sur serveur tiers (risque RGPD)'],
+      ['XML pur → PDF A4 imprimable', 'PDF vectoriel en 1 clic avec codes BT', 'Souvent absent (#226)', 'Filigrane ou abonnement'],
+      ['Traitement par lot (50–500 factures)', 'Contrôle + tableau d’erreurs instantané', '1 fichier à la fois', 'Limites mensuelles'],
+      ['Export Excel & DATEV (; / virgule)', 'UTF-8 BOM, point-virgule, prêt pour Excel FR/DE', 'Inexistant', '€19–€69 / mois'],
+      ['Systèmes supportés', 'Windows, macOS & Linux sans installation', 'Installation requise', 'Cloud obligatoire'],
+    ],
+    colUs: 'RechnungLokal',
+    colQuba: 'Lecteurs gratuits mono-fichier',
+    colCloud: 'Validateurs Cloud / SaaS',
+    mandatesTitle: 'Calendrier légal E-Facturation UE 2026–2027',
+    mandates: [
+      {
+        flag: 'FR',
+        title: 'France : Factur-X obligatoire 2026–2027',
+        body: 'Réception obligatoire pour toutes les entreprises assujetties à la TVA et déploiement progressif de l’émission Factur-X / EN 16931 en 2026–2027.',
+      },
+      {
+        flag: 'BE',
+        title: 'Belgique : Peppol BIS 3.0 (UBL 2.1) obligatoire',
+        body: 'Obligatoire pour toutes les entreprises belges B2B dès 2026. Amendes à partir de 1 500 € — déduction fiscale majorée à 120 % sur les logiciels conformes.',
+      },
+      {
+        flag: 'DE',
+        title: 'Allemagne : XRechnung & ZUGFeRD dès le 01/01/2027',
+        body: 'Émission B2B obligatoire au 1er janvier 2027 (> 800 000 € CA). Les erreurs de calcul TVA dans le XML mettent en danger la déduction de TVA.',
+      },
+    ],
+    pricingBadge: 'Paiement unique • Zéro abonnement • Facture TVA UE incluse',
+    pricingTitle: 'Gratuit à l’unité. Débloquez les lots illimités en un seul paiement.',
+    pricingSub: 'Vérifiez l’export Excel & DATEV gratuitement jusqu’à 3 factures par lot avant de payer.',
+    tiers: [
+      {
+        badge: 'Gratuit €0',
+        name: 'Base (À l’unité)',
+        price: '€0',
+        period: 'gratuit à vie • sans compte',
+        highlight: false,
+        features: [
+          'Lecture & validation illimitée facture par facture',
+          'Factur-X, ZUGFeRD 2.x, XRechnung 3.0 & Peppol UBL 2.1',
+          'Export PDF A4 imprimable depuis XML pur + codes BT',
+          'Contrôle arithmétique TVA EN 16931 (BR-CO-14/15/S-09)',
+          'Aperçu de lot gratuit jusqu’à 3 factures (CSV inclus)',
+        ],
+        cta: 'Essayer gratuitement ci-dessus ↑',
+        action: 'scroll' as const,
+      },
+      {
+        badge: 'Plus populaire',
+        name: 'RechnungLokal Pro',
+        price: '€39',
+        period: 'paiement unique • 3 postes • sans abonnement',
+        highlight: true,
+        features: [
+          'Lots mensuels illimités (50–500+ PDF/XML en un glisser-déposer)',
+          'Export Excel FR/DE (UTF-8 BOM, point-virgule, virgule décimale)',
+          'Export DATEV EXTF (SKR03/SKR04) pour échanges franco-allemands',
+          'Fonctionne 100% hors-ligne après activation',
+          'Garantie remboursement 14 jours • Facture TVA UE',
+        ],
+        cta: 'Obtenir Pro (€39 unique) →',
+        action: 'pro' as const,
+      },
+      {
+        badge: 'Cabinets & Équipes',
+        name: 'Cabinet & Équipe',
+        price: '€99',
+        period: 'paiement unique • jusqu’à 10 postes',
+        highlight: false,
+        features: [
+          'Toutes les fonctions Pro jusqu’à 10 postes comptables',
+          'Idéal pour experts-comptables & services financiers',
+          'Zéro abonnement mensuel récurrent',
+          'Support ingénieur prioritaire (< 12h)',
+          'Garantie 14 jours • Facture B2B',
+        ],
+        cta: 'Demander licence Cabinet (€99) →',
+        action: 'team' as const,
+      },
+    ],
+    b2bBadge: 'Intégration sur mesure • Paiement après validation',
+    b2bTitle: 'Besoin d’un connecteur Factur-X, Peppol ou ERP 100% privé ?',
+    b2bBody:
+      'Nous concevons des scripts locaux (Node.js / Python) d’extraction PDF/A-3, contrôle automatique de dossiers et passerelles ERP/comptabilité à prix fixe dès €249 — payable uniquement après validation.',
+    b2bCta: 'Demander un devis fixe (dès €249) →',
+    faqTitle: 'Questions fréquentes (RGPD, Factur-X & Peppol)',
+    faqs: [
+      {
+        q: 'Mes factures quittent-elles mon ordinateur ?',
+        a: 'Jamais. L’extraction PDF/A-3, la validation XML, le rendu PDF et les exports CSV/Excel s’exécutent 100 % localement dans la mémoire de votre navigateur.',
+      },
+      {
+        q: 'Puis-je convertir un XML XRechnung ou Peppol en PDF lisible ?',
+        a: 'Oui, en un clic et gratuitement à l’unité : vous obtenez un PDF A4 vectoriel propre avec les coordonnées, lignes, TVA, IBAN et codes BT optionnels.',
+      },
+      {
+        q: 'Est-ce un abonnement mensuel ?',
+        a: 'Non. Pro (€39) et Cabinet (€99) sont des paiements uniques sans renouvellement caché, avec garantie satisfait ou remboursé de 14 jours.',
+      },
+    ],
+  },
+  en: {
+    compareTitle: 'Why EU Finance Teams & Accountants Choose RechnungLokal Over Cloud Validators',
+    compareRows: [
+      ['Privacy (GDPR / DSGVO)', '100% Browser-Local (0 bytes uploaded)', 'Local desktop only', 'Uploads invoices to remote servers'],
+      ['Pure XML → Printable A4 PDF', '1-Click Vector PDF + Optional EN 16931 BT Tags', 'Missing feature (#226)', 'Watermarked or paywalled'],
+      ['Monthly Batch Audit (50–500 files)', 'Instant pass/fail audit table + error rules', 'Single file at a time', 'Usage caps / monthly SaaS'],
+      ['DATEV EXTF & EU Excel CSV', 'UTF-8 BOM, SKR03/SKR04, semicolon/comma ready', 'Not available', '€19–€69 / month SaaS'],
+      ['OS Support', 'Windows, macOS & Linux — zero install', 'Install required / Linux bugs', 'Cloud-dependent'],
+    ],
+    colUs: 'RechnungLokal',
+    colQuba: 'Free Single-File Viewers',
+    colCloud: 'Cloud Validators / SaaS',
+    mandatesTitle: '2026–2027 Mandatory EU B2B E-Invoicing Deadlines',
+    mandates: [
+      {
+        flag: 'BE',
+        title: 'Belgium: Peppol BIS 3.0 (UBL 2.1) Mandatory Now',
+        body: 'Mandatory for all Belgian VAT-registered B2B companies since 2026. Non-compliance fines start at €1,500 — e-invoicing software qualifies for 120% Belgian tax deduction.',
+      },
+      {
+        flag: 'DE',
+        title: 'Germany: Mandatory Issuance Starts Jan 1, 2027',
+        body: 'Mandatory B2B reception active since 2025; issuance mandatory from Jan 1, 2027 (> €800k revenue). Invalid XML tax/math fields threaten input VAT deduction (Vorsteuerabzug).',
+      },
+      {
+        flag: 'FR',
+        title: 'France: Factur-X Mandatory Rollout 2026–2027',
+        body: 'Mandatory B2B reception and phased Factur-X issuance across French enterprises in 2026–2027 under strict RGPD/GDPR privacy expectations.',
+      },
+    ],
+    pricingBadge: 'One-Time License • Zero Subscriptions • EU VAT Invoice Included',
+    pricingTitle: 'Free for Single Invoices. Unlock Unlimited Batches & DATEV Once.',
+    pricingSub: 'Test up to 3 invoices per batch (including DATEV & Excel CSV export) free before paying a cent.',
+    tiers: [
+      {
+        badge: 'Free Forever',
+        name: 'Basis (Single Files)',
+        price: '€0',
+        period: 'free forever • no account',
+        highlight: false,
+        features: [
+          'Unlimited single-invoice viewing & validation',
+          'Peppol BIS 3.0 (UBL 2.1), XRechnung 3.0, ZUGFeRD & Factur-X',
+          '1-Click Printable A4 Vector PDF from pure XML (+ BT tags)',
+          'EN 16931 mandatory field & VAT math checks',
+          'Free 3-invoice batch preview (DATEV & Excel CSV included)',
+        ],
+        cta: 'Use Free Tool Above ↑',
+        action: 'scroll' as const,
+      },
+      {
+        badge: 'Most Popular',
+        name: 'RechnungLokal Pro',
+        price: '€39',
+        period: 'one-time • 3 devices • zero subscription',
+        highlight: true,
+        features: [
+          'Unlimited batch folder audits (50–500+ PDFs/XMLs at once)',
+          'German DATEV EXTF Buchungsstapel CSV (SKR03 / SKR04)',
+          'Combined Excel summary & line-item CSV exports (UTF-8 BOM)',
+          'Works 100% offline after initial license activation',
+          '14-day full refund guarantee • EU VAT invoice via Creem',
+        ],
+        cta: 'Get Pro License (€39 Once) →',
+        action: 'pro' as const,
+      },
+      {
+        badge: 'Accountants & Teams',
+        name: 'Practice & Team',
+        price: '€99',
+        period: 'one-time • up to 10 workstations',
+        highlight: false,
+        features: [
+          'Everything in Pro for up to 10 accounting workstations',
+          'Built for Steuerberater, Experts-comptables & finance teams',
+          'Replaces €300–€800/yr recurring e-invoice SaaS tools',
+          'Priority direct engineer email support (< 12h)',
+          '14-day full refund guarantee • B2B invoice',
+        ],
+        cta: 'Get Team License (€99 Once) →',
+        action: 'team' as const,
+      },
+    ],
+    b2bBadge: 'Custom EU Compliance Engineering • Pay After Verification',
+    b2bTitle: 'Need an automated offline Peppol, XRechnung, or DATEV ERP pipeline?',
+    b2bBody:
+      'We build private local PDF/A-3 extractors, automated folder watchers, and ERP accounting bridges (DATEV, Odoo, SAP, WooCommerce) at fixed scope from €249 — pay only after verifying live output.',
+    b2bCta: 'Request Fixed-Fee Quote (From €249) →',
+    faqTitle: 'Frequently Asked Questions',
+    faqs: [
+      {
+        q: 'Are our supplier or customer invoices ever uploaded to a server?',
+        a: 'Never. Every PDF/A-3 FlateDecode extraction, EN 16931 check, A4 PDF render, and DATEV/Excel CSV export runs 100% inside your local browser memory. Turn off Wi-Fi after loading and it still works.',
+      },
+      {
+        q: 'Does it support Belgian Peppol BIS Billing 3.0 (UBL 2.1) and Credit Notes?',
+        a: 'Yes. It parses both UBL 2.1 Invoice and CreditNote documents, validates EN 16931 VAT arithmetic and Peppol EndpointID fields (BT-34 / BT-49), and renders clean printable A4 PDFs.',
+      },
+      {
+        q: 'Is Pro a subscription or a genuine one-time payment?',
+        a: 'One-time payment (€39 for 3 devices or €99 for up to 10 workstations) with zero recurring fees and a 14-day full refund guarantee.',
+      },
+    ],
+  },
+}[locale];
+---
+
+<!-- Hero + Live Workbench -->
+<section id="tool" class="surface-grid border-b border-slate-200 bg-white">
+  <div class="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:py-12">
+    <div class="mx-auto max-w-3xl text-center">
+      <span class="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3.5 py-1 text-xs font-semibold text-emerald-800">
+        <span class="h-2 w-2 rounded-full bg-emerald-500"></span>
+        {t.privacyBadge}
+      </span>
+      <h1 class="mt-4 text-3xl font-extrabold tracking-tight text-slate-900 sm:text-5xl">
+        {t.heroTitlePre}<span class="text-emerald-700">{t.heroTitleAccent}</span>
+      </h1>
+      <p class="mt-3 text-sm leading-relaxed text-slate-600 sm:text-base">
+        {t.heroSubtitle}
+      </p>
+    </div>
+
+    <div class="mt-8">
+      <RechnungLokalApp client:load locale={locale} />
+    </div>
+  </div>
+</section>
+
+<!-- Comparison Table -->
+<section class="mx-auto max-w-6xl px-4 py-14 sm:px-6">
+  <h2 class="text-2xl font-extrabold tracking-tight text-slate-900">{COPY.compareTitle}</h2>
+  <div class="mt-6 overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-xs">
+    <table class="w-full min-w-[620px] text-left text-xs sm:text-sm">
+      <thead>
+        <tr class="border-b border-slate-200 bg-slate-50 text-xs uppercase tracking-wider text-slate-500">
+          <th class="px-5 py-3.5">Kriterium / Feature</th>
+          <th class="px-5 py-3.5 text-emerald-800">{COPY.colUs}</th>
+          <th class="px-5 py-3.5">{COPY.colQuba}</th>
+          <th class="px-5 py-3.5">{COPY.colCloud}</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-100">
+        {COPY.compareRows.map(([feat, us, quba, cloud]) => (
+          <tr>
+            <td class="px-5 py-3.5 font-semibold text-slate-900">{feat}</td>
+            <td class="px-5 py-3.5 font-bold text-emerald-800">{us}</td>
+            <td class="px-5 py-3.5 text-slate-600">{quba}</td>
+            <td class="px-5 py-3.5 text-slate-500">{cloud}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- 2026-2027 Mandates -->
+<section id="mandates" class="border-y border-slate-200 bg-white py-14">
+  <div class="mx-auto max-w-6xl px-4 sm:px-6">
+    <h2 class="text-2xl font-extrabold tracking-tight text-slate-900">{COPY.mandatesTitle}</h2>
+    <div class="mt-6 grid gap-5 md:grid-cols-3">
+      {COPY.mandates.map((m) => (
+        <div class="rounded-2xl border border-slate-200 bg-slate-50 p-5">
+          <span class="inline-flex rounded-md bg-slate-900 px-2 py-0.5 text-[11px] font-extrabold text-white">
+            {m.flag}
+          </span>
+          <h3 class="mt-3 text-base font-bold text-slate-900">{m.title}</h3>
+          <p class="mt-2 text-xs leading-relaxed text-slate-600">{m.body}</p>
+        </div>
+      ))}
+    </div>
+  </div>
+</section>
+
+<!-- Pricing -->
+<section id="pricing" class="mx-auto max-w-6xl px-4 py-14 sm:px-6">
+  <div class="mx-auto max-w-2xl text-center">
+    <span class="text-xs font-bold uppercase tracking-wider text-emerald-700">{COPY.pricingBadge}</span>
+    <h2 class="mt-1 text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">{COPY.pricingTitle}</h2>
+    <p class="mt-2 text-sm text-slate-600">{COPY.pricingSub}</p>
+  </div>
+
+  <div class="mt-10 grid gap-6 lg:grid-cols-3">
+    {COPY.tiers.map((tier) => (
+      <div
+        class={`flex flex-col rounded-2xl p-6 ${
+          tier.highlight
+            ? 'border-2 border-emerald-600 bg-white shadow-lg ring-4 ring-emerald-50'
+            : 'border border-slate-200 bg-white shadow-xs'
+        }`}
+      >
+        <div class="flex items-center justify-between gap-2">
+          <h3 class="text-lg font-bold text-slate-900">{tier.name}</h3>
+          <span
+            class={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+              tier.highlight ? 'bg-emerald-700 text-white' : 'bg-slate-100 text-slate-700'
+            }`}
+          >
+            {tier.badge}
+          </span>
+        </div>
+        <div class="mt-4 flex items-baseline gap-2">
+          <span class="text-4xl font-extrabold tracking-tight text-slate-900">{tier.price}</span>
+          <span class="text-xs text-slate-500">{tier.period}</span>
+        </div>
+        <ul class="mt-5 flex-1 space-y-2.5 text-xs leading-relaxed text-slate-700">
+          {tier.features.map((f) => (
+            <li>✓ {f}</li>
+          ))}
+        </ul>
+
+        {tier.action === 'scroll' ? (
+          <a
+            href="#tool"
+            class="mt-6 inline-flex w-full items-center justify-center rounded-xl border border-slate-300 bg-slate-50 px-4 py-3 text-xs font-bold text-slate-900 hover:bg-slate-100"
+          >
+            {tier.cta}
+          </a>
+        ) : (
+          <button
+            type="button"
+            data-plan-checkout={tier.action}
+            data-checkout-url={tier.action === 'pro' ? SITE_CONFIG.plans.pro.checkoutUrl : SITE_CONFIG.plans.team.checkoutUrl}
+            data-mailto-fallback={tier.action === 'pro' ? proMailto : teamMailto}
+            class={`mt-6 inline-flex w-full cursor-pointer items-center justify-center rounded-xl px-4 py-3 text-xs font-bold shadow-xs transition ${
+              tier.highlight
+                ? 'bg-emerald-700 text-white hover:bg-emerald-800'
+                : 'bg-slate-900 text-white hover:bg-slate-800'
+            }`}
+          >
+            {tier.cta}
+          </button>
+        )}
+      </div>
+    ))}
+  </div>
+
+  <!-- Custom B2B EU Integration Strip -->
+  <div class="mt-10 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-slate-900 p-6 text-white shadow-xs">
+    <div class="max-w-2xl">
+      <span class="text-xs font-bold uppercase tracking-wider text-emerald-400">{COPY.b2bBadge}</span>
+      <h3 class="mt-1 text-lg font-bold text-white">{COPY.b2bTitle}</h3>
+      <p class="mt-1 text-xs leading-relaxed text-slate-300">{COPY.b2bBody}</p>
+    </div>
+    <a
+      href={b2bMailto}
+      class="shrink-0 rounded-xl bg-emerald-600 px-5 py-3 text-xs font-bold text-white shadow-sm hover:bg-emerald-500"
+    >
+      {COPY.b2bCta}
+    </a>
+  </div>
+</section>
+
+<!-- FAQ -->
+<section id="faq" class="mx-auto max-w-6xl px-4 pb-12 sm:px-6">
+  <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
+    <h2 class="text-xl font-bold text-slate-900">{COPY.faqTitle}</h2>
+    <div class="mt-4 divide-y divide-slate-100">
+      {COPY.faqs.map((item) => (
+        <div class="py-4 first:pt-0 last:pb-0">
+          <h3 class="text-sm font-semibold text-slate-900">{item.q}</h3>
+          <p class="mt-1.5 text-sm leading-relaxed text-slate-600">{item.a}</p>
+        </div>
+      ))}
+    </div>
+  </div>
+</section>

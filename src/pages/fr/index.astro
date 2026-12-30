@@ -1,0 +1,33 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import LandingPageContent from '../../components/LandingPageContent.astro';
+import { SITE_CONFIG } from '../../config/site';
+
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'SoftwareApplication',
+    name: 'RechnungLokal — Lecteur & Validateur Factur-X / Peppol hors-ligne (RGPD)',
+    inLanguage: 'fr-FR',
+    applicationCategory: 'BusinessApplication',
+    operatingSystem: 'Windows, macOS, Linux (100% local)',
+    url: `${SITE_CONFIG.siteUrl}/fr/`,
+    offers: [
+      { '@type': 'Offer', price: '0', priceCurrency: 'EUR', name: 'Base' },
+      { '@type': 'Offer', price: '39.00', priceCurrency: 'EUR', name: 'Pro (Paiement unique)' },
+      { '@type': 'Offer', price: '99.00', priceCurrency: 'EUR', name: 'Cabinet & Équipe' },
+    ],
+    description:
+      'Lisez, vérifiez (EN 16931) et exportez vos factures Factur-X, ZUGFeRD, XRechnung et Peppol BIS 3.0 vers PDF A4 et Excel/DATEV 100% localement sans upload cloud.',
+  },
+];
+---
+
+<BaseLayout
+  title="Lecteur & Validateur Factur-X / Peppol hors-ligne (RGPD) — Export PDF & Excel | RechnungLokal"
+  description="Outil 100% local sans envoi cloud : ouvrez vos PDF/A-3 Factur-X, XRechnung et Peppol UBL 2.1, générez un PDF A4 imprimable et exportez vos lots vers Excel ou DATEV."
+  locale="fr"
+  jsonLd={jsonLd}
+>
+  <LandingPageContent locale="fr" />
+</BaseLayout>

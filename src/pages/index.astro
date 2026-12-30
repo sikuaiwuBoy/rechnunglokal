@@ -1,0 +1,33 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import LandingPageContent from '../components/LandingPageContent.astro';
+import { SITE_CONFIG } from '../config/site';
+
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'SoftwareApplication',
+    name: 'RechnungLokal — Lokaler E-Rechnung Viewer, Prüfer & DATEV CSV Exporter',
+    inLanguage: 'de-DE',
+    applicationCategory: 'BusinessApplication',
+    operatingSystem: 'Windows, macOS, Linux (100% Browser-Lokal)',
+    url: `${SITE_CONFIG.siteUrl}/`,
+    offers: [
+      { '@type': 'Offer', price: '0', priceCurrency: 'EUR', name: 'Basis (Einzelbelege)' },
+      { '@type': 'Offer', price: '39.00', priceCurrency: 'EUR', name: 'RechnungLokal Pro (Einmalig)' },
+      { '@type': 'Offer', price: '99.00', priceCurrency: 'EUR', name: 'RechnungLokal Kanzlei & Team (Einmalig)' },
+    ],
+    description:
+      'DSGVO-konformer E-Rechnung Viewer und Prüfer (ZUGFeRD 2.x, XRechnung 3.0, Factur-X, Peppol UBL 2.1) mit 1-Klick A4-PDF-Export, BT-Nummern und DATEV Buchungsstapel CSV ohne Cloud-Upload.',
+  },
+];
+---
+
+<BaseLayout
+  title="E-Rechnung 2027 lokal prüfen, als PDF drucken & DATEV CSV exportieren | RechnungLokal"
+  description="100% DSGVO-konformer E-Rechnung Viewer & Validator im Browser (kein Upload): ZUGFeRD, XRechnung 3.0, Factur-X & Peppol UBL 2.1 als A4-PDF drucken und Stapel nach DATEV CSV (SKR03/SKR04) exportieren."
+  locale="de"
+  jsonLd={jsonLd}
+>
+  <LandingPageContent locale="de" />
+</BaseLayout>
