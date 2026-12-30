@@ -1,0 +1,76 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import RechnungLokalApp from '../components/RechnungLokalApp';
+import { SITE_CONFIG } from '../config/site';
+
+const rows = [
+  ['Installation & IT-Rechte', 'Keine Installation — läuft im Browser (Windows/Mac/Linux)', 'Desktop-Installer erforderlich (oft IT-Freigabe nötig)'],
+  ['Linux PDF/XML Rendering', 'Plattformunabhängig im Browser — 0 Electron/Linux-Bugs', 'Bekannte Linux-Rendering-Probleme (#227)'],
+  ['XRechnung XML → druckbares PDF', 'Integrierter 1-Klick A4-Vektor-PDF-Export', 'Offener Feature-Wunsch (#226 / #229)'],
+  ['EN 16931 BT-Nummern anzeigen', 'Per Schalter direkt in Vorschau & PDF sichtbar', 'Offener Feature-Wunsch (#218)'],
+  ['Stapelverarbeitung (50–500 Belege)', 'Multi-Datei Drop + Ampel-Prüfbericht + Summen', 'Immer nur 1 einzelne Rechnung gleichzeitig'],
+  ['DATEV EXTF & Excel CSV Export', 'SKR03/SKR04, BU-Schlüssel, UTF-8 BOM & Semikolon', 'Nicht vorhanden'],
+  ['Datenschutz (DSGVO)', '100% lokal im Arbeitsspeicher (0 Bytes Upload)', '100% lokal auf Desktop'],
+];
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'WebPage',
+  name: 'Quba-Viewer Alternative 2027 — Stapelprüfung, XRechnung→PDF & DATEV CSV | RechnungLokal',
+  url: `${SITE_CONFIG.siteUrl}/quba-viewer-alternative/`,
+  inLanguage: 'de-DE',
+};
+---
+
+<BaseLayout
+  title="Quba-Viewer Alternative 2027: Stapelprüfung, XRechnung PDF & DATEV CSV | RechnungLokal"
+  description="Suchen Sie eine DSGVO-konforme Quba-Viewer Alternative für 2027? RechnungLokal bietet 1-Klick XRechnung→PDF, BT-Nummern, Stapelprüfung und DATEV CSV ohne Installation auf Windows, Mac & Linux."
+  locale="de"
+  jsonLd={jsonLd}
+>
+  <div class="mx-auto max-w-6xl px-4 py-10 sm:px-6 space-y-10">
+    <nav class="flex items-center gap-2 text-xs text-slate-500">
+      <a href="/" class="hover:text-emerald-700">RechnungLokal</a>
+      <span>/</span>
+      <span class="font-semibold text-slate-800">Quba-Viewer Alternative</span>
+    </nav>
+
+    <div class="max-w-3xl">
+      <span class="inline-flex rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800">
+        Ehrlicher Vergleich • 100% Lokal ohne Cloud
+      </span>
+      <h1 class="mt-3 text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">
+        Quba-Viewer Alternative für Buchhaltung &amp; Kanzleien (2027)
+      </h1>
+      <p class="mt-3 text-sm leading-relaxed text-slate-600 sm:text-base">
+        Der Open-Source <strong>Quba-Viewer</strong> ist ein bewährter Desktop-Betrachter für einzelne Rechnungen.
+        Sobald Sie jedoch <strong>reine XRechnung-XMLs als A4-PDF drucken</strong>, <strong>EN-16931-BT-Codes</strong> prüfen,
+        <strong>50–500 Monatsbelege im Stapel</strong> validieren oder direkt nach <strong>DATEV CSV (EXTF)</strong> exportieren möchten,
+        schließt RechnungLokal genau diese Lücke — 100 % lokal im Browser ohne Installation.
+      </p>
+    </div>
+
+    <div class="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-xs">
+      <table class="w-full min-w-[600px] text-left text-xs sm:text-sm">
+        <thead>
+          <tr class="border-b border-slate-200 bg-slate-50 text-xs uppercase tracking-wider text-slate-500">
+            <th class="px-5 py-3.5">Funktion</th>
+            <th class="px-5 py-3.5 text-emerald-800">RechnungLokal</th>
+            <th class="px-5 py-3.5">Quba-Viewer (Desktop)</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          {rows.map(([feat, rl, qb]) => (
+            <tr>
+              <td class="px-5 py-3.5 font-semibold text-slate-900">{feat}</td>
+              <td class="px-5 py-3.5 font-bold text-emerald-800">{rl}</td>
+              <td class="px-5 py-3.5 text-slate-600">{qb}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+
+    <RechnungLokalApp client:load locale="de" />
+  </div>
+</BaseLayout>

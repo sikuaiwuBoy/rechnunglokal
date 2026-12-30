@@ -1,0 +1,6 @@
+﻿"EXTF";700;21;"Buchungsstapel";13;20261230232356531;;"RL";"RechnungLokal";;1001;10001;20270101;4;20270101;20271231;"RechnungLokal SKR03 Import";;1;0;0;"EUR"
+Umsatz (ohne Soll/Haben-Kz);Soll/Haben-Kennzeichen;WKZ Umsatz;Kurs;Basis-Umsatz;WKZ Basis-Umsatz;Konto;Gegenkonto (ohne BU-Schlüssel);BU-Schlüssel;Belegdatum;Belegfeld 1;Belegfeld 2;Skonto;Buchungstext;EU-Land u. UStID;Leistungsdatum
+1428,00;S;EUR;;;;3400;70000;9;0401;RE-2027-0142;BEST-2027-44;;Rhein-Main Systemhaus GmbH RE-2027-0142;DE298451209;03012027
+2380,00;S;EUR;;;;3400;70000;9;0501;XR-2027-0089;04011000-123;;Nordic IT Consulting GmbH XR-2027-0089;DE319284756;05012027
+960,00;S;EUR;;;;4980;70000;;0601;FA-2027-0318;CMD-LYON-99;;Atelier Numérique Lyon SAS FA-2027-0318;FR44556677889;06012027
+1815,00;S;EUR;;;;4980;70000;;0701;BE-2027-0054;PEPPOL-ANT-2;;Schelde Logistiek BV BE-2027-0054;BE0477472701;07012027

@@ -1,0 +1,100 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import RechnungLokalApp from '../components/RechnungLokalApp';
+import { SITE_CONFIG } from '../config/site';
+
+const faqs = [
+  {
+    q: 'Wie wandele ich eine reine XRechnung-XML kostenlos in ein lesbares PDF um?',
+    a: 'Ziehen Sie Ihre XRechnung-XML-Datei oben in das Feld (oder klicken Sie auf "Dateien auswählen"), prüfen Sie die gerenderte Vorschau und klicken Sie auf "Als druckbares A4-PDF speichern". Die PDF-Datei wird sofort lokal im Browser erstellt — ohne Upload und ohne Wasserzeichen.',
+  },
+  {
+    q: 'Werden dabei auch die EN-16931-BT-Nummern (BT-1, BT-10, BT-31) mitgedruckt?',
+    a: 'Ja. Aktivieren Sie einfach den Schalter "EN 16931 BT-Nummern anzeigen" — sowohl die Bildschirmansicht als auch das exportierte A4-Vektor-PDF zeigen dann alle relevanten Business-Term-Codes direkt neben den Werten an.',
+  },
+  {
+    q: 'Ist die erzeugte PDF-Datei ein Ersatz für die Original-XML-Rechnung nach GoBD?',
+    a: 'Nein. Nach deutschem Steuerrecht (§ 14 UStG / GoBD) muss stets die ursprüngliche strukturierte XML-Datei revisionssicher archiviert werden. Das erzeugte A4-PDF dient als menschenlesbare Sichtkomponente für Prüfung, Freigabe und Ausdruck.',
+  },
+];
+
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'SoftwareApplication',
+    name: 'XRechnung XML zu PDF Konverter (100% Lokal & DSGVO-konform)',
+    inLanguage: 'de-DE',
+    applicationCategory: 'BusinessApplication',
+    operatingSystem: 'Windows, macOS, Linux (Browser-Lokal)',
+    url: `${SITE_CONFIG.siteUrl}/xrechnung-als-pdf/`,
+    offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' },
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: faqs.map((f) => ({
+      '@type': 'Question',
+      name: f.q,
+      acceptedAnswer: { '@type': 'Answer', text: f.a },
+    })),
+  },
+];
+---
+
+<BaseLayout
+  title="XRechnung XML als PDF speichern & drucken (Kostenlos, 100% lokal) | RechnungLokal"
+  description="Reine XRechnung 3.0 XML-Rechnungen (CII & UBL) kostenlos als sauberes, druckbares A4-Vektor-PDF speichern — 100% lokal im Browser ohne Cloud-Upload, DSGVO-konform unter Windows, Mac & Linux."
+  locale="de"
+  jsonLd={jsonLd}
+>
+  <div class="mx-auto max-w-6xl px-4 py-10 sm:px-6 space-y-10">
+    <nav class="flex items-center gap-2 text-xs text-slate-500">
+      <a href="/" class="hover:text-emerald-700">RechnungLokal</a>
+      <span>/</span>
+      <span class="font-semibold text-slate-800">XRechnung als PDF</span>
+    </nav>
+
+    <div class="max-w-3xl">
+      <span class="inline-flex rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800">
+        100% Browser-Lokal • Kein Upload • Windows, macOS &amp; Linux
+      </span>
+      <h1 class="mt-3 text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">
+        XRechnung XML kostenlos als druckbares A4-PDF speichern
+      </h1>
+      <p class="mt-3 text-sm leading-relaxed text-slate-600 sm:text-base">
+        Im Gegensatz zu ZUGFeRD enthält eine reine <strong>XRechnung 3.0 (XML)</strong> kein eingebettetes PDF-Sichtdokument.
+        Mit RechnungLokal rendern Sie jede XRechnung (CII &amp; UBL) sowie Peppol-XML in 1 Sekunde direkt im Browser als
+        sauberes A4-Vektor-PDF inkl. Positionen, USt-IdNr., Leitweg-ID (<code>BT-10</code>), IBAN und optionalen EN-16931-BT-Nummern.
+      </p>
+      <div class="mt-4 flex flex-wrap gap-3 text-xs">
+        <a
+          href="/samples/XR-2027-0089-RechnungLokal-Sample.pdf"
+          download
+          class="rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-2 font-bold text-emerald-900 hover:bg-emerald-100"
+        >
+          Muster A4-PDF aus XRechnung XML herunterladen ↓
+        </a>
+        <a
+          href="/zugferd-datev-csv/"
+          class="rounded-xl border border-slate-300 bg-white px-4 py-2 font-semibold text-slate-800 hover:bg-slate-50"
+        >
+          Auch nach DATEV CSV exportieren →
+        </a>
+      </div>
+    </div>
+
+    <RechnungLokalApp client:load locale="de" />
+
+    <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
+      <h2 class="text-xl font-bold text-slate-900">Häufige Fragen: XRechnung → PDF</h2>
+      <div class="mt-4 divide-y divide-slate-100">
+        {faqs.map((item) => (
+          <div class="py-4 first:pt-0 last:pb-0">
+            <h3 class="text-sm font-semibold text-slate-900">{item.q}</h3>
+            <p class="mt-1.5 text-sm leading-relaxed text-slate-600">{item.a}</p>
+          </div>
+        ))}
+      </div>
+    </section>
+  </div>
+</BaseLayout>

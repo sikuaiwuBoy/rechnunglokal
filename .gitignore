@@ -6,3 +6,5 @@ dist/
 *.log
 .DS_Store
 Thumbs.db
+offline-release/
+.offline-build-tmp/

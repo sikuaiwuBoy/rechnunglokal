@@ -42,6 +42,7 @@ import {
 
 interface Props {
   locale?: Locale;
+  offlineProUnlocked?: boolean;
 }
 
 function downloadBlob(data: BlobPart, filename: string, mime: string) {
@@ -68,7 +69,7 @@ function fmtMoney(val: number | null | undefined, currency = 'EUR', locale: Loca
   }
 }
 
-export default function RechnungLokalApp({ locale = 'de' }: Props) {
+export default function RechnungLokalApp({ locale = 'de', offlineProUnlocked = false }: Props) {
   const t = UI_STRINGS[locale];
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -97,7 +98,7 @@ export default function RechnungLokalApp({ locale = 'de' }: Props) {
     () => [SITE_CONFIG.plans.pro.productId, SITE_CONFIG.plans.team.productId].filter(Boolean),
     []
   );
-  const isPro = Boolean(license);
+  const isPro = offlineProUnlocked || Boolean(license);
 
   useEffect(() => {
     const stored = loadStoredLicense();

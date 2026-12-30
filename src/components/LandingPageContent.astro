@@ -93,7 +93,7 @@ const COPY = {
           'Unbegrenzte Monatsstapel (50–500+ PDF/XML auf einmal)',
           'DATEV Buchungsstapel CSV (EXTF, SKR03/SKR04, BU-Schlüssel)',
           'Excel-Übersicht & Positionslisten (UTF-8 BOM, Semikolon)',
-          '100% Offline-Betrieb nach einmaliger Aktivierung',
+          '100% Offline-Betrieb + eigenständige Desktop-HTML-Datei (läuft ohne Internet)',
           '14 Tage Geld-zurück-Garantie • EU-MwSt.-Rechnung via Creem',
         ],
         cta: 'Pro Lizenz erwerben (€39 einmalig) →',
@@ -201,7 +201,7 @@ const COPY = {
           'Lots mensuels illimités (50–500+ PDF/XML en un glisser-déposer)',
           'Export Excel FR/DE (UTF-8 BOM, point-virgule, virgule décimale)',
           'Export DATEV EXTF (SKR03/SKR04) pour échanges franco-allemands',
-          'Fonctionne 100% hors-ligne après activation',
+          'Fonctionne 100% hors-ligne + fichier HTML autonome inclus (PC sans Internet)',
           'Garantie remboursement 14 jours • Facture TVA UE',
         ],
         cta: 'Obtenir Pro (€39 unique) →',
@@ -305,7 +305,7 @@ const COPY = {
           'Unlimited batch folder audits (50–500+ PDFs/XMLs at once)',
           'German DATEV EXTF Buchungsstapel CSV (SKR03 / SKR04)',
           'Combined Excel summary & line-item CSV exports (UTF-8 BOM)',
-          'Works 100% offline after initial license activation',
+          'Works 100% offline + air-gapped single-file Desktop HTML edition included',
           '14-day full refund guarantee • EU VAT invoice via Creem',
         ],
         cta: 'Get Pro License (€39 Once) →',
@@ -480,6 +480,66 @@ const COPY = {
         )}
       </div>
     ))}
+  </div>
+
+  <!-- Pre-Purchase Trust Proof: Real Engine-Generated Sample Downloads -->
+  <div class="mt-8 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-emerald-200 bg-emerald-50/70 p-5 text-xs">
+    <div class="max-w-xl">
+      <div class="font-bold text-emerald-950">
+        {locale === 'de'
+          ? 'Echte Ausgabe-Qualität vor dem Kauf prüfen (100% gratis ohne Anmeldung)'
+          : locale === 'fr'
+            ? 'Vérifiez la qualité réelle des exports avant d’acheter (gratuit sans compte)'
+            : 'Inspect Real Engine Output Before Buying (Zero Signup Required)'}
+      </div>
+      <p class="mt-1 text-emerald-900/90">
+        {locale === 'de'
+          ? 'Öffnen Sie direkt eine echte aus XRechnung 3.0 XML gerenderte A4-PDF-Datei (mit BT-Nummern) oder unsere fertige DATEV EXTF CSV (SKR03, UTF-8 BOM, Semikolon) in Excel / DATEV.'
+          : locale === 'fr'
+            ? 'Téléchargez un vrai PDF A4 vectoriel généré depuis un XML XRechnung ainsi qu’un export comptable CSV (UTF-8 BOM, point-virgule) prêt pour Excel.'
+            : 'Open a real A4 vector PDF rendered from pure XRechnung 3.0 XML (with BT tags) or inspect our UTF-8 BOM semicolon DATEV EXTF CSV directly on your machine.'}
+      </p>
+    </div>
+    <div class="flex flex-wrap gap-2.5">
+      <a
+        href="/samples/XR-2027-0089-RechnungLokal-Sample.pdf"
+        download
+        class="rounded-xl border border-emerald-400 bg-white px-4 py-2.5 font-bold text-emerald-900 shadow-2xs hover:bg-emerald-100"
+      >
+        {locale === 'de' ? 'Muster A4-PDF ↓' : locale === 'fr' ? 'Exemple PDF A4 ↓' : 'Sample A4 PDF ↓'}
+      </a>
+      <a
+        href="/samples/EXTF_Buchungsstapel_SKR03_Sample.csv"
+        download
+        class="rounded-xl border border-slate-300 bg-white px-4 py-2.5 font-bold text-slate-900 shadow-2xs hover:bg-slate-100"
+      >
+        {locale === 'de' ? 'Muster DATEV EXTF CSV ↓' : locale === 'fr' ? 'Exemple CSV DATEV ↓' : 'Sample DATEV CSV ↓'}
+      </a>
+    </div>
+  </div>
+
+  <!-- Dedicated Workflow Links for SEO & Direct Navigation -->
+  <div class="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-5 text-xs">
+    <a href="/xrechnung-als-pdf/" class="rounded-xl border border-slate-200 bg-white p-3.5 font-semibold text-slate-800 hover:border-emerald-400 hover:bg-emerald-50/40">
+      <span class="block text-[10px] font-bold uppercase text-emerald-700">DE • XML → PDF</span>
+      XRechnung als PDF →
+    </a>
+    <a href="/zugferd-datev-csv/" class="rounded-xl border border-slate-200 bg-white p-3.5 font-semibold text-slate-800 hover:border-emerald-400 hover:bg-emerald-50/40">
+      <span class="block text-[10px] font-bold uppercase text-emerald-700">DE • Buchhaltung</span>
+      ZUGFeRD → DATEV CSV →
+    </a>
+    <a href="/quba-viewer-alternative/" class="rounded-xl border border-slate-200 bg-white p-3.5 font-semibold text-slate-800 hover:border-emerald-400 hover:bg-emerald-50/40">
+      <span class="block text-[10px] font-bold uppercase text-emerald-700">DE • Vergleich</span>
+      Quba-Viewer Alternative →
+    </a>
+    <a href="/fr/factur-x-excel/" class="rounded-xl border border-slate-200 bg-white p-3.5 font-semibold text-slate-800 hover:border-emerald-400 hover:bg-emerald-50/40">
+      <span class="block text-[10px] font-bold uppercase text-emerald-700">FR • Comptabilité</span>
+      Factur-X → Excel CSV →
+    </a>
+    <a href="/en/peppol-ubl-viewer-belgium/" class="rounded-xl border border-slate-200 bg-white p-3.5 font-semibold text-slate-800 hover:border-emerald-400 hover:bg-emerald-50/40">
+      <span class="block text-[10px] font-bold uppercase text-emerald-700">BE / EU • Peppol</span>
+      Peppol UBL 2.1 Viewer →
+    </a>
   </div>
 
   <!-- Custom B2B EU Integration Strip -->

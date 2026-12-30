@@ -203,9 +203,9 @@ describe.skipIf(!hasDist)('Built static dist/ invariants', () => {
     return out;
   };
 
-  it('builds DE (/), FR (/fr/), EN (/en/), and legal pages with zero raw Creem hrefs', () => {
+  it('builds all 11 DE/FR/EN SEO & legal pages, sample proof files, OG card, and zero raw Creem hrefs', () => {
     const files = collectHtml(distDir);
-    expect(files.length).toBeGreaterThanOrEqual(6);
+    expect(files.length).toBeGreaterThanOrEqual(11);
 
     const deHtml = fs.readFileSync(path.join(distDir, 'index.html'), 'utf8');
     const frHtml = fs.readFileSync(path.join(distDir, 'fr', 'index.html'), 'utf8');
@@ -214,10 +214,22 @@ describe.skipIf(!hasDist)('Built static dist/ invariants', () => {
     expect(deHtml).toContain('lang="de-DE"');
     expect(deHtml).toContain('€39');
     expect(deHtml).toContain('€99');
+    expect(deHtml).toContain('/samples/XR-2027-0089-RechnungLokal-Sample.pdf');
+    expect(deHtml).toContain('/samples/EXTF_Buchungsstapel_SKR03_Sample.csv');
+    expect(deHtml).toContain('/og-rechnunglokal.png');
     expect(frHtml).toContain('lang="fr-FR"');
     expect(frHtml).toContain('Factur-X');
     expect(enHtml).toContain('lang="en"');
     expect(enHtml).toContain('Peppol BIS 3.0');
+
+    expect(fs.existsSync(path.join(distDir, 'xrechnung-als-pdf', 'index.html'))).toBe(true);
+    expect(fs.existsSync(path.join(distDir, 'zugferd-datev-csv', 'index.html'))).toBe(true);
+    expect(fs.existsSync(path.join(distDir, 'quba-viewer-alternative', 'index.html'))).toBe(true);
+    expect(fs.existsSync(path.join(distDir, 'fr', 'factur-x-excel', 'index.html'))).toBe(true);
+    expect(fs.existsSync(path.join(distDir, 'en', 'peppol-ubl-viewer-belgium', 'index.html'))).toBe(true);
+    expect(fs.existsSync(path.join(distDir, 'samples', 'XR-2027-0089-RechnungLokal-Sample.pdf'))).toBe(true);
+    expect(fs.existsSync(path.join(distDir, 'samples', 'EXTF_Buchungsstapel_SKR03_Sample.csv'))).toBe(true);
+    expect(fs.existsSync(path.join(distDir, 'og-rechnunglokal.png'))).toBe(true);
 
     for (const f of files) {
       const html = fs.readFileSync(f, 'utf8');

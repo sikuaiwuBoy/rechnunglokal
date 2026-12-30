@@ -11,6 +11,7 @@ export function toWinAnsiSafe(input: string | undefined | null): string {
   if (!input) return '';
   return String(input)
     .replace(/€/g, 'EUR')
+    .replace(/[•·]/g, '|')
     .replace(/[–—]/g, '-')
     .replace(/[„“”]/g, '"')
     .replace(/[‚‘’]/g, "'")
@@ -73,6 +74,8 @@ const LABELS: Record<
     terms: string;
     auditOk: string;
     auditFail: string;
+    auditZeroSummary: (warnings: number) => string;
+    pageLabel: string;
     footer: string;
   }
 > = {
@@ -102,6 +105,8 @@ const LABELS: Record<
     terms: 'Zahlungsbedingungen',
     auditOk: 'EN 16931 PRÜFUNG: BESTANDEN',
     auditFail: 'EN 16931 PRÜFUNG: FEHLER GEFUNDEN',
+    auditZeroSummary: (w) => `0 Fehler / ${w} Hinweise`,
+    pageLabel: 'Seite',
     footer: 'Erzeugt 100% lokal ohne Cloud-Upload mit RechnungLokal (DSGVO-konforme XML-Visualisierung)',
   },
   fr: {
@@ -130,7 +135,9 @@ const LABELS: Record<
     terms: 'Conditions',
     auditOk: 'CONFORMITÉ EN 16931 : VALIDE',
     auditFail: 'CONFORMITÉ EN 16931 : ERREURS',
-    footer: 'Généré 100% hors-ligne (RGPD) par RechnungLokal — visualisation lisible du fichier XML',
+    auditZeroSummary: (w) => `0 erreurs / ${w} avertissements`,
+    pageLabel: 'Page',
+    footer: 'Généré 100% hors-ligne (RGPD) par RechnungLokal - visualisation lisible du fichier XML',
   },
   en: {
     invoice: 'E-INVOICE (READABLE PDF VIEW)',
@@ -158,6 +165,8 @@ const LABELS: Record<
     terms: 'Payment Terms',
     auditOk: 'EN 16931 CHECK: PASS',
     auditFail: 'EN 16931 CHECK: FAIL',
+    auditZeroSummary: (w) => `0 Errors / ${w} Warnings`,
+    pageLabel: 'Page',
     footer: 'Generated 100% locally in-browser (zero cloud upload) by RechnungLokal',
   },
 };
@@ -205,7 +214,7 @@ export async function generateInvoiceVisualPdf(
       thickness: 0.6,
       color: border,
     });
-    p.drawText(toWinAnsiSafe(`${L.footer}  |  Page ${pageNum}`), {
+    p.drawText(toWinAnsiSafe(`${L.footer}  |  ${L.pageLabel} ${pageNum}`), {
       x: margin,
       y: 22,
       size: 7.5,
@@ -224,7 +233,7 @@ export async function generateInvoiceVisualPdf(
     font: bold,
     color: rgb(1, 1, 1),
   });
-  const formatBadge = `${inv.format || 'E-Invoice'} • ${inv.profile || inv.syntax || 'EN 16931'}`;
+  const formatBadge = `${inv.format || 'E-Invoice'} | ${inv.profile || inv.syntax || 'EN 16931'}`;
   page.drawText(toWinAnsiSafe(formatBadge), {
     x: margin + 14,
     y: y - 37,
@@ -410,7 +419,7 @@ export async function generateInvoiceVisualPdf(
       });
     });
   } else if (y > 70) {
-    page.drawText(toWinAnsiSafe(`${L.auditOk} — 0 Errors / ${inv.warningCount ?? 0} Warnings`), {
+    page.drawText(toWinAnsiSafe(`${L.auditOk} - ${L.auditZeroSummary(inv.warningCount ?? 0)}`), {
       x: margin,
       y: y - 8,
       size: 8.5,
