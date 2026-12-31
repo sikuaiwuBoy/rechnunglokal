@@ -30,16 +30,16 @@ const jsonLd = {
 >
   <div class="mx-auto max-w-6xl px-4 py-10 sm:px-6 space-y-10">
     <nav class="flex items-center gap-2 text-xs text-slate-500">
-      <a href="/" class="hover:text-emerald-700">RechnungLokal</a>
+      <a href="/" class="hover:text-[#183153]">RechnungLokal</a>
       <span>/</span>
       <span class="font-semibold text-slate-800">Quba-Viewer Alternative</span>
     </nav>
 
     <div class="max-w-3xl">
-      <span class="inline-flex rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800">
-        Ehrlicher Vergleich • 100% Lokal ohne Cloud
+      <span class="block font-mono text-[11px] font-medium uppercase tracking-wider text-[#1B5E42]">
+        Ehrlicher Vergleich · 100% Lokal ohne Cloud
       </span>
-      <h1 class="mt-3 text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">
+      <h1 class="mt-3 text-2xl font-semibold tracking-tight text-[#151921] sm:text-4xl">
         Quba-Viewer Alternative für Buchhaltung &amp; Kanzleien (2027)
       </h1>
       <p class="mt-3 text-sm leading-relaxed text-slate-600 sm:text-base">
@@ -50,12 +50,12 @@ const jsonLd = {
       </p>
     </div>
 
-    <div class="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-xs">
+    <div class="overflow-x-auto rounded-lg border border-[#DDD9CE] bg-white ">
       <table class="w-full min-w-[600px] text-left text-xs sm:text-sm">
         <thead>
           <tr class="border-b border-slate-200 bg-slate-50 text-xs uppercase tracking-wider text-slate-500">
             <th class="px-5 py-3.5">Funktion</th>
-            <th class="px-5 py-3.5 text-emerald-800">RechnungLokal</th>
+            <th class="px-5 py-3.5 text-[#1B5E42]">RechnungLokal</th>
             <th class="px-5 py-3.5">Quba-Viewer (Desktop)</th>
           </tr>
         </thead>
@@ -63,7 +63,7 @@ const jsonLd = {
           {rows.map(([feat, rl, qb]) => (
             <tr>
               <td class="px-5 py-3.5 font-semibold text-slate-900">{feat}</td>
-              <td class="px-5 py-3.5 font-bold text-emerald-800">{rl}</td>
+              <td class="px-5 py-3.5 font-bold text-[#1B5E42]">{rl}</td>
               <td class="px-5 py-3.5 text-slate-600">{qb}</td>
             </tr>
           ))}

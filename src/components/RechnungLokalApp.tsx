@@ -11,7 +11,6 @@ import {
   Lock,
   Printer,
   ShieldCheck,
-  Sparkles,
   Trash2,
   Upload,
   XCircle,
@@ -226,7 +225,7 @@ export default function RechnungLokalApp({ locale = 'de', offlineProUnlocked = f
 
   const btBadge = (code: string) =>
     showBtTags ? (
-      <span className="ml-1 inline-block rounded bg-indigo-100 px-1 py-0.5 font-mono text-[10px] font-bold text-indigo-800">
+      <span className="ml-1 inline-block rounded border border-[#C9C4B8] bg-[#EFECE4] px-1 py-0.5 font-mono text-[10px] font-medium text-[#183153]">
         {code}
       </span>
     ) : null;
@@ -245,10 +244,10 @@ export default function RechnungLokalApp({ locale = 'de', offlineProUnlocked = f
           setDragOver(false);
           if (e.dataTransfer.files?.length) void handleFiles(e.dataTransfer.files);
         }}
-        className={`rounded-2xl border-2 border-dashed p-6 transition ${
+        className={`rounded-lg border border-dashed p-6 transition ${
           dragOver
-            ? 'border-emerald-500 bg-emerald-50/70'
-            : 'border-slate-300 bg-white hover:border-slate-400'
+            ? 'border-[#183153] bg-[#EFECE4]'
+            : 'border-[#BDB7A8] bg-white hover:border-[#183153]'
         }`}
       >
         <input
@@ -263,30 +262,34 @@ export default function RechnungLokalApp({ locale = 'de', offlineProUnlocked = f
           className="hidden"
         />
 
-        <div className="flex flex-col items-center text-center">
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700">
-            <Upload className="h-6 w-6" />
+        <div className="flex flex-col items-start justify-between gap-5 sm:flex-row sm:items-center">
+          <div className="flex items-start gap-3.5">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-[#DDD9CE] bg-[#FAF9F5] text-[#183153]">
+              <Upload className="h-5 w-5" />
+            </div>
+            <div>
+              <h2 className="text-sm font-semibold text-[#151921] sm:text-base">{t.dropTitle}</h2>
+              <p className="mt-0.5 text-xs text-[#525866]">{t.dropSubtitle}</p>
+            </div>
           </div>
-          <h2 className="mt-3 text-base font-bold text-slate-900 sm:text-lg">{t.dropTitle}</h2>
-          <p className="mt-1 text-xs text-slate-600">{t.dropSubtitle}</p>
 
-          <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               disabled={busy}
               onClick={() => fileInputRef.current?.click()}
-              className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-slate-900 px-5 py-2.5 text-sm font-bold text-white shadow-xs transition hover:bg-slate-800 disabled:opacity-50"
+              className="inline-flex cursor-pointer items-center gap-2 rounded-md bg-[#183153] px-4 py-2 text-xs font-medium text-white transition hover:bg-[#102440] disabled:opacity-50"
             >
-              <Upload className="h-4 w-4" />
+              <Upload className="h-3.5 w-3.5" />
               {t.chooseFiles}
             </button>
             <button
               type="button"
               disabled={busy}
               onClick={() => void handleLoadDemo()}
-              className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-2.5 text-sm font-bold text-emerald-900 transition hover:bg-emerald-100 disabled:opacity-50"
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-[#C9C4B8] bg-[#FAF9F5] px-3.5 py-2 text-xs font-medium text-[#151921] transition hover:border-[#183153] hover:bg-white disabled:opacity-50"
             >
-              <Sparkles className="h-4 w-4 text-emerald-600" />
+              <FileText className="h-3.5 w-3.5 text-[#183153]" />
               {t.loadDemoBtn}
             </button>
             {results.length > 0 && (
@@ -296,34 +299,34 @@ export default function RechnungLokalApp({ locale = 'de', offlineProUnlocked = f
                   setResults([]);
                   setSelectedIdx(0);
                 }}
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-[#DDD9CE] bg-white px-3 py-2 text-xs font-medium text-[#525866] hover:text-[#151921]"
               >
                 <Trash2 className="h-3.5 w-3.5" />
                 {t.clearBtn}
               </button>
             )}
           </div>
+        </div>
 
-          <div className="mt-4 flex flex-wrap items-center justify-center gap-5 text-xs text-slate-700">
-            <label className="inline-flex cursor-pointer items-center gap-2">
-              <input
-                type="checkbox"
-                checked={strictXRechnung}
-                onChange={(e) => setStrictXRechnung(e.target.checked)}
-                className="h-4 w-4 rounded accent-emerald-600"
-              />
-              <span>{t.strictToggle}</span>
-            </label>
-            <label className="inline-flex cursor-pointer items-center gap-2">
-              <input
-                type="checkbox"
-                checked={showBtTags}
-                onChange={(e) => setShowBtTags(e.target.checked)}
-                className="h-4 w-4 rounded accent-indigo-600"
-              />
-              <span>{t.btToggle}</span>
-            </label>
-          </div>
+        <div className="mt-4 flex flex-wrap items-center gap-5 border-t border-[#ECE9E0] pt-3.5 text-xs text-[#525866]">
+          <label className="inline-flex cursor-pointer items-center gap-2">
+            <input
+              type="checkbox"
+              checked={strictXRechnung}
+              onChange={(e) => setStrictXRechnung(e.target.checked)}
+              className="h-3.5 w-3.5 rounded accent-[#183153]"
+            />
+            <span>{t.strictToggle}</span>
+          </label>
+          <label className="inline-flex cursor-pointer items-center gap-2">
+            <input
+              type="checkbox"
+              checked={showBtTags}
+              onChange={(e) => setShowBtTags(e.target.checked)}
+              className="h-3.5 w-3.5 rounded accent-[#183153]"
+            />
+            <span>{t.btToggle}</span>
+          </label>
         </div>
       </div>
 
@@ -331,28 +334,28 @@ export default function RechnungLokalApp({ locale = 'de', offlineProUnlocked = f
       {results.length > 0 && (
         <div className="space-y-6">
           {/* Batch Summary & DATEV Export Bar */}
-          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs space-y-4">
+          <div className="rounded-lg border border-[#DDD9CE] bg-white p-5 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div className="flex flex-wrap items-center gap-3">
-                <h3 className="text-base font-bold text-slate-900">
+                <h3 className="text-sm font-semibold text-[#151921]">
                   {t.batchTitle} ({results.length})
                 </h3>
-                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-bold text-emerald-800">
+                <span className="inline-flex items-center gap-1 rounded border border-[#C5DFCF] bg-[#EAF3EE] px-2 py-0.5 font-mono text-[11px] font-medium text-[#1B5E42]">
                   <CheckCircle2 className="h-3.5 w-3.5" /> {stats.valid} {t.validLabel}
                 </span>
                 {stats.invalid > 0 && (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-red-100 px-2.5 py-0.5 text-xs font-bold text-red-800">
+                  <span className="inline-flex items-center gap-1 rounded border border-[#E6C4C4] bg-[#FBF0F0] px-2 py-0.5 font-mono text-[11px] font-medium text-[#9E2A2B]">
                     <XCircle className="h-3.5 w-3.5" /> {stats.invalid} {t.invalidLabel}
                   </span>
                 )}
-                <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-bold tabular-nums text-slate-800">
+                <span className="rounded border border-[#DDD9CE] bg-[#FAF9F5] px-2.5 py-0.5 font-mono text-[11px] font-medium tabular-nums text-[#151921]">
                   {t.totalGrossLabel}: {fmtMoney(stats.grossSum, results[0]?.currency || 'EUR', locale)}
                 </span>
               </div>
 
               {isPro ? (
-                <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-800">
-                  <ShieldCheck className="h-4 w-4 text-emerald-600" />
+                <div className="flex items-center gap-2 rounded-md border border-[#C5DFCF] bg-[#EAF3EE] px-3 py-1.5 text-xs font-medium text-[#1B5E42]">
+                  <ShieldCheck className="h-4 w-4 text-[#1B5E42]" />
                   <span>{t.proActiveBadge}</span>
                   <button
                     type="button"
@@ -360,7 +363,7 @@ export default function RechnungLokalApp({ locale = 'de', offlineProUnlocked = f
                       clearStoredLicense();
                       setLicense(null);
                     }}
-                    className="ml-1 cursor-pointer text-[11px] text-slate-500 underline"
+                    className="ml-1 cursor-pointer text-[11px] text-[#525866] underline"
                   >
                     ×
                   </button>
@@ -369,23 +372,23 @@ export default function RechnungLokalApp({ locale = 'de', offlineProUnlocked = f
                 <button
                   type="button"
                   onClick={() => setShowKeyBox((v) => !v)}
-                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-[#DDD9CE] bg-[#FAF9F5] px-3 py-1.5 text-xs font-medium text-[#525866] hover:border-[#183153] hover:text-[#151921]"
                 >
-                  <KeyRound className="h-3.5 w-3.5 text-emerald-700" />
+                  <KeyRound className="h-3.5 w-3.5 text-[#183153]" />
                   {t.haveKeyBtn}
                 </button>
               )}
             </div>
 
             {/* DATEV Controls + Export Buttons */}
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-[#DDD9CE] bg-[#FAF9F5] p-3.5">
               <div className="flex flex-wrap items-center gap-2 text-xs">
-                <span className="font-bold text-slate-700">{t.datevSettingsTitle}:</span>
+                <span className="font-semibold text-[#151921]">{t.datevSettingsTitle}:</span>
                 <select
                   aria-label="DATEV Kontenrahmen"
                   value={datevChart}
                   onChange={(e) => setDatevChart(e.target.value as DatevChart)}
-                  className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-900"
+                  className="rounded border border-[#C9C4B8] bg-white px-2.5 py-1.5 font-mono text-xs font-medium text-[#151921]"
                 >
                   <option value="SKR03">SKR03</option>
                   <option value="SKR04">SKR04</option>
@@ -394,7 +397,7 @@ export default function RechnungLokalApp({ locale = 'de', offlineProUnlocked = f
                   aria-label="Buchungsrichtung"
                   value={datevDir}
                   onChange={(e) => setDatevDir(e.target.value as DatevDirection)}
-                  className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-900"
+                  className="rounded border border-[#C9C4B8] bg-white px-2.5 py-1.5 text-xs font-medium text-[#151921]"
                 >
                   <option value="incoming">{t.incomingLabel}</option>
                   <option value="outgoing">{t.outgoingLabel}</option>
@@ -405,7 +408,7 @@ export default function RechnungLokalApp({ locale = 'de', offlineProUnlocked = f
                 <button
                   type="button"
                   onClick={handleExportDatev}
-                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-emerald-700 px-3.5 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-emerald-800"
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-md bg-[#1B5E42] px-3.5 py-2 text-xs font-medium text-white transition hover:bg-[#144933]"
                 >
                   <FileSpreadsheet className="h-3.5 w-3.5" />
                   {t.exportDatevBtn}
@@ -413,7 +416,7 @@ export default function RechnungLokalApp({ locale = 'de', offlineProUnlocked = f
                 <button
                   type="button"
                   onClick={handleExportSummary}
-                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-800 transition hover:bg-slate-100"
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-[#C9C4B8] bg-white px-3 py-2 text-xs font-medium text-[#151921] transition hover:border-[#183153]"
                 >
                   <Download className="h-3.5 w-3.5" />
                   {t.exportSummaryBtn}
@@ -421,7 +424,7 @@ export default function RechnungLokalApp({ locale = 'de', offlineProUnlocked = f
                 <button
                   type="button"
                   onClick={handleExportLines}
-                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-100"
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-[#DDD9CE] bg-white px-3 py-2 text-xs font-medium text-[#525866] transition hover:border-[#183153] hover:text-[#151921]"
                 >
                   <Download className="h-3.5 w-3.5" />
                   {t.exportLinesBtn}
@@ -429,7 +432,7 @@ export default function RechnungLokalApp({ locale = 'de', offlineProUnlocked = f
                 <button
                   type="button"
                   onClick={handleExportJson}
-                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-100"
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-[#DDD9CE] bg-white px-3 py-2 text-xs font-medium text-[#525866] transition hover:border-[#183153] hover:text-[#151921]"
                 >
                   <Code2 className="h-3.5 w-3.5" />
                   {t.exportJsonBtn}
@@ -518,8 +521,8 @@ export default function RechnungLokalApp({ locale = 'de', offlineProUnlocked = f
                         <td className="px-3.5 py-2.5 tabular-nums text-slate-500">
                           {idx + 1}
                           {beyondFreeCap && (
-                            <span title="Pro Batch" className="ml-1 inline-block text-amber-600">
-                              🔒
+                            <span title="Pro Batch" className="ml-1 inline-flex align-middle text-amber-700">
+                              <Lock className="h-3 w-3" />
                             </span>
                           )}
                         </td>
@@ -556,15 +559,15 @@ export default function RechnungLokalApp({ locale = 'de', offlineProUnlocked = f
 
           {/* Selected Invoice Detailed Viewer */}
           {selected && (
-            <div className="rounded-2xl border border-slate-200 bg-white shadow-xs overflow-hidden">
+            <div className="rounded-lg border border-[#DDD9CE] bg-white overflow-hidden">
               {/* Top Inspector Tabs + PDF Export Button */}
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-slate-50 px-5 py-3">
-                <div className="inline-flex rounded-xl border border-slate-200 bg-white p-1 text-xs font-semibold">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#DDD9CE] bg-[#EFECE4]/70 px-5 py-3">
+                <div className="inline-flex rounded-md border border-[#DDD9CE] bg-white p-0.5 text-xs font-medium">
                   <button
                     type="button"
                     onClick={() => setActiveTab('visual')}
-                    className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1.5 transition ${
-                      activeTab === 'visual' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:text-slate-900'
+                    className={`inline-flex cursor-pointer items-center gap-1.5 rounded px-3 py-1.5 transition ${
+                      activeTab === 'visual' ? 'bg-[#183153] text-white' : 'text-[#525866] hover:text-[#151921]'
                     }`}
                   >
                     <FileText className="h-3.5 w-3.5" />
@@ -573,14 +576,14 @@ export default function RechnungLokalApp({ locale = 'de', offlineProUnlocked = f
                   <button
                     type="button"
                     onClick={() => setActiveTab('audit')}
-                    className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1.5 transition ${
-                      activeTab === 'audit' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:text-slate-900'
+                    className={`inline-flex cursor-pointer items-center gap-1.5 rounded px-3 py-1.5 transition ${
+                      activeTab === 'audit' ? 'bg-[#183153] text-white' : 'text-[#525866] hover:text-[#151921]'
                     }`}
                   >
                     <ShieldCheck className="h-3.5 w-3.5" />
                     {t.tabAudit}
                     {(selected.errorCount ?? 0) > 0 && (
-                      <span className="rounded-full bg-red-500 px-1.5 text-[10px] text-white">
+                      <span className="rounded bg-[#9E2A2B] px-1.5 font-mono text-[10px] text-white">
                         {selected.errorCount}
                       </span>
                     )}
@@ -588,8 +591,8 @@ export default function RechnungLokalApp({ locale = 'de', offlineProUnlocked = f
                   <button
                     type="button"
                     onClick={() => setActiveTab('xml')}
-                    className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1.5 transition ${
-                      activeTab === 'xml' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:text-slate-900'
+                    className={`inline-flex cursor-pointer items-center gap-1.5 rounded px-3 py-1.5 transition ${
+                      activeTab === 'xml' ? 'bg-[#183153] text-white' : 'text-[#525866] hover:text-[#151921]'
                     }`}
                   >
                     <Code2 className="h-3.5 w-3.5" />
@@ -602,9 +605,9 @@ export default function RechnungLokalApp({ locale = 'de', offlineProUnlocked = f
                     type="button"
                     disabled={pdfBusy}
                     onClick={() => void handleExportPdf()}
-                    className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-slate-900 px-4 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-slate-800 disabled:opacity-50"
+                    className="inline-flex cursor-pointer items-center gap-2 rounded-md bg-[#183153] px-3.5 py-2 text-xs font-medium text-white transition hover:bg-[#102440] disabled:opacity-50"
                   >
-                    <Printer className="h-3.5 w-3.5 text-emerald-400" />
+                    <Printer className="h-3.5 w-3.5" />
                     {pdfBusy ? 'PDF…' : t.exportPdfBtn}
                   </button>
                 )}
@@ -811,13 +814,13 @@ export default function RechnungLokalApp({ locale = 'de', offlineProUnlocked = f
                           )}
                         </div>
 
-                        <div className="rounded-xl border border-slate-200 bg-slate-900 p-4 text-xs text-slate-200 md:col-span-5 space-y-2">
+                        <div className="rounded-lg border border-[#DDD9CE] bg-[#FAF9F5] p-4 text-xs text-[#3B414D] md:col-span-5 space-y-2">
                           <div className="flex justify-between">
                             <span>
                               {t.netLabel}
                               {btBadge('BT-109')}
                             </span>
-                            <span className="tabular-nums font-semibold">
+                            <span className="tabular-nums font-medium text-[#151921]">
                               {fmtMoney(selected.totals?.taxBasisTotal, selected.currency, locale)}
                             </span>
                           </div>
@@ -826,11 +829,11 @@ export default function RechnungLokalApp({ locale = 'de', offlineProUnlocked = f
                               {t.vatLabel}
                               {btBadge('BT-110')}
                             </span>
-                            <span className="tabular-nums font-semibold">
+                            <span className="tabular-nums font-medium text-[#151921]">
                               {fmtMoney(selected.totals?.taxTotal, selected.currency, locale)}
                             </span>
                           </div>
-                          <div className="flex justify-between border-t border-slate-700 pt-2 text-sm font-bold text-white">
+                          <div className="flex justify-between border-t border-[#C9C4B8] pt-2 text-sm font-semibold text-[#151921]">
                             <span>
                               {t.grossLabel}
                               {btBadge('BT-112')}
@@ -839,7 +842,7 @@ export default function RechnungLokalApp({ locale = 'de', offlineProUnlocked = f
                               {fmtMoney(selected.totals?.grossTotal, selected.currency, locale)}
                             </span>
                           </div>
-                          <div className="flex justify-between text-emerald-400 font-bold">
+                          <div className="flex justify-between border-t-2 border-double border-[#183153] pt-2 text-sm font-semibold text-[#183153]">
                             <span>
                               {t.duePayableLabel}
                               {btBadge('BT-115')}
@@ -958,7 +961,7 @@ export default function RechnungLokalApp({ locale = 'de', offlineProUnlocked = f
                       </button>
                     )}
                   </div>
-                  <pre className="max-h-[420px] overflow-auto rounded-xl border border-slate-200 bg-slate-950 p-4 font-mono text-[11px] leading-relaxed text-emerald-300">
+                  <pre className="max-h-[420px] overflow-auto rounded-lg border border-[#DDD9CE] bg-[#151921] p-4 font-mono text-[11px] leading-relaxed text-[#E6E4DC]">
                     {selected.rawXml || '<!-- No XML extracted -->'}
                   </pre>
                 </div>
