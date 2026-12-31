@@ -94,7 +94,7 @@ HOW TO USE (100% AIR-GAPPED DESKTOP EDITION):
 2. Switch language (DE / FR / EN) in the top-right corner.
 3. Unlimited batch validation, printable A4 PDF rendering, and DATEV/Excel CSV export are permanently unlocked.
 
-Support & 14-Day Refund Guarantee: support@packcrop.com
+Support & 14-Day Refund Guarantee: kontakt@rechnunglokal.me
 `;
   const readmePath = path.join(outDir, 'LIESMICH-README.txt');
   fs.writeFileSync(readmePath, readmeText, 'utf8');

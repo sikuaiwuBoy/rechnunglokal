@@ -4,7 +4,7 @@ export const SITE_CONFIG = {
   brandName: 'RechnungLokal',
   domain: 'rechnunglokal.me',
   siteUrl: 'https://rechnunglokal.me',
-  supportEmail: 'support@packcrop.com',
+  supportEmail: 'kontakt@rechnunglokal.me',
   freeBatchLimit: 3,
   refundDays: 14,
   plans: {
