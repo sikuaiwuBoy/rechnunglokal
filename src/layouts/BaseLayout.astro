@@ -24,6 +24,8 @@ const schemas = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>{title}</title>
     <meta name="description" content={description} />
+    <link rel="icon" type="image/png" href="/logo-512.png" />
+    <link rel="apple-touch-icon" href="/logo-512.png" />
     <link rel="canonical" href={canonicalUrl} />
     <link rel="alternate" hreflang="de" href={`${SITE_CONFIG.siteUrl}/`} />
     <link rel="alternate" hreflang="fr" href={`${SITE_CONFIG.siteUrl}/fr/`} />
@@ -89,7 +91,19 @@ const schemas = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
 
     <!-- Footer -->
     <footer class="no-print mt-16 border-t border-slate-200 bg-white">
-      <div class="mx-auto max-w-6xl px-4 py-8 sm:px-6">
+      <div class="mx-auto max-w-6xl px-4 py-8 sm:px-6 space-y-5">
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-slate-100 pb-4 text-[11px] font-medium text-slate-500">
+          <span class="font-bold uppercase tracking-wide text-slate-700">Guides &amp; Tools:</span>
+          <a href="/e-rechnung-pflicht-2027-checkliste/" class="hover:text-emerald-700">E-Rechnung 2027 Checkliste</a>
+          <a href="/xrechnung-oeffnen-und-drucken/" class="hover:text-emerald-700">XRechnung öffnen &amp; drucken</a>
+          <a href="/xrechnung-als-pdf/" class="hover:text-emerald-700">XRechnung → PDF</a>
+          <a href="/zugferd-xml-aus-pdf-pruefen/" class="hover:text-emerald-700">ZUGFeRD PDF prüfen</a>
+          <a href="/zugferd-datev-csv/" class="hover:text-emerald-700">DATEV EXTF CSV</a>
+          <a href="/quba-viewer-alternative/" class="hover:text-emerald-700">Quba-Viewer Alternative</a>
+          <a href="/fr/lire-facture-factur-x-gratuit/" class="hover:text-emerald-700">Lire Factur-X (FR)</a>
+          <a href="/fr/factur-x-excel/" class="hover:text-emerald-700">Factur-X → Excel</a>
+          <a href="/en/peppol-ubl-viewer-belgium/" class="hover:text-emerald-700">Peppol UBL Viewer (BE/EU)</a>
+        </div>
         <div class="flex flex-wrap items-center justify-between gap-4 text-xs text-slate-600">
           <div>
             <strong class="text-slate-900">{SITE_CONFIG.brandName}</strong> — 100% Browser-Local EU E-Invoicing (ZUGFeRD, XRechnung, Factur-X &amp; Peppol BIS 3.0).
