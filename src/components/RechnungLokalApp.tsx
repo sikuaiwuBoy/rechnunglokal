@@ -152,17 +152,21 @@ export default function RechnungLokalApp({ locale = 'de', offlineProUnlocked = f
     }
   };
 
-  const handleLoadDemo = async () => {
+  const handleLoadDemo = async (onlyIndex?: number) => {
     setBusy(true);
     try {
+      const subset =
+        typeof onlyIndex === 'number' && DEMO_BATCH_FILES[onlyIndex]
+          ? [DEMO_BATCH_FILES[onlyIndex]]
+          : DEMO_BATCH_FILES;
       const parsed: EInvoiceResult[] = [];
-      for (const demo of DEMO_BATCH_FILES) {
+      for (const demo of subset) {
         const res = await processInvoiceBytes(encodeUtf8(demo.xml), demo.name, { strictXRechnung });
         parsed.push(res);
       }
       setResults(parsed);
       setSelectedIdx(0);
-      setActiveTab('visual');
+      setActiveTab(typeof onlyIndex === 'number' && !parsed[0]?.isValid ? 'audit' : 'visual');
     } finally {
       setBusy(false);
     }
@@ -308,25 +312,46 @@ export default function RechnungLokalApp({ locale = 'de', offlineProUnlocked = f
           </div>
         </div>
 
-        <div className="mt-4 flex flex-wrap items-center gap-5 border-t border-[#ECE9E0] pt-3.5 text-xs text-[#525866]">
-          <label className="inline-flex cursor-pointer items-center gap-2">
-            <input
-              type="checkbox"
-              checked={strictXRechnung}
-              onChange={(e) => setStrictXRechnung(e.target.checked)}
-              className="h-3.5 w-3.5 rounded accent-[#183153]"
-            />
-            <span>{t.strictToggle}</span>
-          </label>
-          <label className="inline-flex cursor-pointer items-center gap-2">
-            <input
-              type="checkbox"
-              checked={showBtTags}
-              onChange={(e) => setShowBtTags(e.target.checked)}
-              className="h-3.5 w-3.5 rounded accent-[#183153]"
-            />
-            <span>{t.btToggle}</span>
-          </label>
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[#ECE9E0] pt-3.5 text-xs text-[#525866]">
+          <div className="flex flex-wrap items-center gap-5">
+            <label className="inline-flex cursor-pointer items-center gap-2">
+              <input
+                type="checkbox"
+                checked={strictXRechnung}
+                onChange={(e) => setStrictXRechnung(e.target.checked)}
+                className="h-3.5 w-3.5 rounded accent-[#183153]"
+              />
+              <span>{t.strictToggle}</span>
+            </label>
+            <label className="inline-flex cursor-pointer items-center gap-2">
+              <input
+                type="checkbox"
+                checked={showBtTags}
+                onChange={(e) => setShowBtTags(e.target.checked)}
+                className="h-3.5 w-3.5 rounded accent-[#183153]"
+              />
+              <span>{t.btToggle}</span>
+            </label>
+          </div>
+          <div className="flex flex-wrap items-center gap-1.5 font-mono text-[11px]">
+            <span className="text-[#6E7482]">{locale === 'de' ? 'Direkt testen:' : locale === 'fr' ? 'Exemples :' : 'Quick test:'}</span>
+            {[
+              { idx: 0, label: 'ZUGFeRD (DE)' },
+              { idx: 1, label: 'XRechnung 3.0' },
+              { idx: 3, label: 'Peppol (BE)' },
+              { idx: 4, label: locale === 'de' ? 'Fehlerfall (Vorsteuer)' : locale === 'fr' ? 'Cas d’erreur TVA' : 'VAT Error Case' },
+            ].map((chip) => (
+              <button
+                key={chip.idx}
+                type="button"
+                disabled={busy}
+                onClick={() => void handleLoadDemo(chip.idx)}
+                className="cursor-pointer rounded border border-[#DDD9CE] bg-[#FAF9F5] px-2 py-0.5 text-[#183153] transition hover:border-[#183153] hover:bg-white disabled:opacity-50"
+              >
+                {chip.label}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
@@ -350,6 +375,9 @@ export default function RechnungLokalApp({ locale = 'de', offlineProUnlocked = f
                 )}
                 <span className="rounded border border-[#DDD9CE] bg-[#FAF9F5] px-2.5 py-0.5 font-mono text-[11px] font-medium tabular-nums text-[#151921]">
                   {t.totalGrossLabel}: {fmtMoney(stats.grossSum, results[0]?.currency || 'EUR', locale)}
+                </span>
+                <span className="rounded border border-[#DDD9CE] bg-white px-2 py-0.5 font-mono text-[10px] text-[#525866]">
+                  {locale === 'de' ? '0 Byte hochgeladen · lokal im RAM' : locale === 'fr' ? '0 octet envoyé · RAM locale' : '0 bytes uploaded · local RAM'}
                 </span>
               </div>
 

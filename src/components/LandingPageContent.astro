@@ -394,6 +394,61 @@ const COPY = {
     <div class="mt-8">
       <RechnungLokalApp client:load locale={locale} />
     </div>
+
+    <!-- Before/After Technical Proof + Verifiable Privacy Strip -->
+    <div class="mt-8 grid gap-4 lg:grid-cols-12">
+      <div class="rounded-lg border border-[#DDD9CE] bg-white p-5 lg:col-span-7">
+        <div class="flex items-center justify-between border-b border-[#ECE9E0] pb-2.5 font-mono text-[11px] text-[#525866]">
+          <span>{locale === 'de' ? 'VORHER (ROHE .XML-DATEI) → NACHHER (GEPRÜFTES A4-PDF & DATEV)' : locale === 'fr' ? 'AVANT (XML BRUT) → APRÈS (PDF A4 & CSV COMPTABLE)' : 'BEFORE (RAW .XML) → AFTER (VERIFIED A4 PDF & DATEV CSV)'}</span>
+          <span class="text-[#1B5E42]">EN 16931</span>
+        </div>
+        <div class="mt-3 grid gap-3 sm:grid-cols-2 text-[11px]">
+          <pre class="overflow-hidden rounded border border-[#DDD9CE] bg-[#151921] p-3 font-mono leading-relaxed text-[#C9C4B8]">{`<rsm:CrossIndustryInvoice>
+  <ram:ID>XR-2027-0089</ram:ID>
+  <ram:BuyerReference>991-12345-67</ram:BuyerReference>
+  <ram:TaxTotalAmount>228.00</ram:TaxTotalAmount>
+  <ram:GrandTotalAmount>1428.00</ram:GrandTotalAmount>
+</rsm:CrossIndustryInvoice>`}</pre>
+          <div class="flex flex-col justify-between rounded border border-[#DDD9CE] bg-[#FAF9F5] p-3 text-[#151921]">
+            <div class="space-y-1">
+              <div class="flex justify-between font-mono text-[11px]"><span class="font-semibold">XR-2027-0089</span><span class="text-[#1B5E42]">OK · 0 Fehler</span></div>
+              <div class="text-[#525866]">Musterwerk GmbH · BT-10: <span class="font-mono text-[#151921]">991-12345-67</span></div>
+              <div class="font-mono font-semibold text-[#183153]">1.428,00 € (inkl. 228,00 € USt.)</div>
+            </div>
+            <div class="mt-2 border-t border-[#DDD9CE] pt-2 font-mono text-[10.5px] text-[#525866]">
+              DATEV SKR03: <span class="text-[#151921]">1428,00;S;EUR;4980;9;70000</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex flex-col justify-between rounded-lg border border-[#DDD9CE] bg-[#EFECE4] p-5 text-xs lg:col-span-5">
+        <div>
+          <span class="font-mono text-[11px] font-medium uppercase tracking-wider text-[#183153]">
+            {locale === 'de' ? 'Datenschutz selbst nachprüfen' : locale === 'fr' ? 'Vérification RGPD en 3 secondes' : 'Verify Zero-Upload Yourself'}
+          </span>
+          <h2 class="mt-1.5 text-sm font-semibold text-[#151921]">
+            {locale === 'de'
+              ? '0 Byte Datei-Upload — direkt im Browser überprüfbar'
+              : locale === 'fr'
+                ? '0 octet envoyé — vérifiable dans votre navigateur'
+                : '0 bytes uploaded — verifiable in DevTools or offline'}
+          </h2>
+          <p class="mt-2 leading-relaxed text-[#525866]">
+            {locale === 'de'
+              ? 'Öffnen Sie die Entwicklertools (F12 → Netzwerk) oder trennen Sie nach dem Laden das WLAN: Beim Öffnen, Prüfen, PDF-Druck und DATEV-Export entsteht keinerlei Datei-Übertragung an fremde Server.'
+              : locale === 'fr'
+                ? 'Ouvrez les outils développeur (F12 → Réseau) ou coupez le Wi-Fi après chargement : aucune facture n’est transmise à un serveur externe.'
+                : 'Open browser DevTools (F12 → Network) or turn off Wi-Fi after loading: PDF/A-3 extraction, VAT checks, A4 PDF rendering, and DATEV export make zero file requests.'}
+          </p>
+        </div>
+        <div class="mt-3 pt-2 border-t border-[#DDD9CE] font-mono text-[11px] text-[#525866]">
+          <a href="https://github.com/sikuaiwuBoy/rechnunglokal" target="_blank" rel="noopener noreferrer" class="text-[#183153] underline">
+            MIT-Quellcode auf GitHub einsehen →
+          </a>
+        </div>
+      </div>
+    </div>
   </div>
 </section>
 
@@ -510,6 +565,15 @@ const COPY = {
       </div>
     ))}
   </div>
+
+  <!-- Transparent Checkout & Merchant Disclosure (Prevents Checkout Surprise) -->
+  <p class="mt-4 text-xs leading-relaxed text-[#525866]">
+    {locale === 'de'
+      ? 'Hinweis zur Zahlungsabwicklung: Lizenzen werden sicher über unseren autorisierten Merchant of Record Creem (Händlerkonto: PackCrop) inkl. ordnungsgemäßer EU-MwSt.-Rechnung abgerechnet. Direkt nach dem Kauf erhalten Sie Lizenzschlüssel sowie die eigenständige Offline-HTML-ZIP-Datei; es gilt ein 14-tägiges Widerrufsrecht.'
+      : locale === 'fr'
+        ? 'Paiement & facturation : les licences sont traitées par notre revendeur officiel Creem (compte marchand : PackCrop) avec facture TVA UE conforme, livraison immédiate du fichier ZIP hors-ligne et droit de rétractation de 14 jours.'
+        : 'Checkout & VAT invoicing: licences are processed securely by our Merchant of Record Creem (merchant account: PackCrop) with compliant EU VAT invoices, immediate offline HTML ZIP delivery, and a 14-day refund window.'}
+  </p>
 
   <!-- Pre-Purchase Trust Proof: Real Sample Files -->
   <div class="mt-7 flex flex-wrap items-center justify-between gap-4 rounded-lg border border-[#DDD9CE] bg-white p-5 text-xs">
