@@ -1,32 +1,36 @@
+import { SITE_CONFIG } from '../config/site';
+import type { ProBatchExporter } from './freePreviewExport';
+
 export const RL_LICENSE_STORAGE_KEY = 'rechnunglokal_pro_license_v1';
-export const CREEM_CLIENT_ACTIVATE_URL = 'https://api.creem.io/v1/client/licenses/activate';
-export const CREEM_CLIENT_VALIDATE_URL = 'https://api.creem.io/v1/client/licenses/validate';
+export const LICENSE_GATE_URL = `${SITE_CONFIG.supabaseApiBase}/license-gate`;
 
 export interface StoredLicense {
   key: string;
   instanceId: string;
   productId: string;
+  tier?: 'pro' | 'team';
   activatedAt: string;
   lastValidatedAt: string;
 }
 
 export interface LicenseCheckResult {
   ok: boolean;
-  offlineKept?: boolean;
   license?: StoredLicense;
+  proEngine?: ProBatchExporter;
   error?: string;
 }
 
-interface CreemLicenseApiResponse {
-  key?: string;
-  status?: string;
-  product_id?: string;
-  instance?: {
-    id?: string;
-    name?: string;
-    status?: string;
+interface LicenseGateResponse {
+  ok?: boolean;
+  tier?: 'pro' | 'team';
+  error?: string;
+  license?: {
+    key?: string;
+    instanceId?: string;
+    productId?: string;
+    validatedAt?: string;
   };
-  message?: string;
+  proRuntime?: string;
 }
 
 type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
@@ -53,6 +57,7 @@ export function loadStoredLicense(storage: Storage | null = getDefaultStorage())
         key: parsed.key,
         instanceId: parsed.instanceId,
         productId: typeof parsed.productId === 'string' ? parsed.productId : '',
+        tier: parsed.tier === 'team' ? 'team' : 'pro',
         activatedAt: typeof parsed.activatedAt === 'string' ? parsed.activatedAt : new Date().toISOString(),
         lastValidatedAt:
           typeof parsed.lastValidatedAt === 'string' ? parsed.lastValidatedAt : new Date().toISOString(),
@@ -85,13 +90,6 @@ export function clearStoredLicense(storage: Storage | null = getDefaultStorage()
   }
 }
 
-function isResponseActive(data: CreemLicenseApiResponse): boolean {
-  if (data.status && data.status.toLowerCase() !== 'active') return false;
-  if (data.instance?.status && data.instance.status.toLowerCase() !== 'active') return false;
-  if (!data.status && !data.instance?.status) return false;
-  return true;
-}
-
 export function getDefaultInstanceName(): string {
   try {
     if (typeof navigator !== 'undefined') {
@@ -104,13 +102,52 @@ export function getDefaultInstanceName(): string {
   return 'rl-web-device';
 }
 
+export function compileProRuntime(source: unknown): ProBatchExporter | null {
+  if (typeof source !== 'string' || source.length < 100) return null;
+  try {
+    const fn = new Function(`"use strict"; return (${source});`);
+    const mod = fn() as Partial<ProBatchExporter> | null;
+    if (
+      mod &&
+      typeof mod.exportDatev === 'function' &&
+      typeof mod.exportSummary === 'function' &&
+      typeof mod.exportLines === 'function'
+    ) {
+      return {
+        exportDatev: mod.exportDatev,
+        exportSummary: mod.exportSummary,
+        exportLines: mod.exportLines,
+        exportJson:
+          typeof mod.exportJson === 'function'
+            ? mod.exportJson
+            : (results) =>
+                JSON.stringify(
+                  results.map(({ rawXml: _omit, ...rest }) => rest),
+                  null,
+                  2
+                ),
+      };
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Zero-Trust Server-Side License Activation:
+ * Verifies the Creem license key via our Frankfurt Supabase Edge Function (`license-gate`).
+ * Unlimited batch export runtime is ONLY delivered by the server after Creem confirms active status.
+ * Zero invoice files ever touch the server.
+ */
 export async function activateLicenseKey(
   rawKey: string,
-  allowedProductIds: string[] = [],
+  _allowedProductIds: string[] = [],
   options?: {
     instanceName?: string;
     fetchFn?: FetchLike;
     storage?: Storage | null;
+    gateUrl?: string;
   }
 ): Promise<LicenseCheckResult> {
   const key = rawKey.trim().toUpperCase();
@@ -124,49 +161,43 @@ export async function activateLicenseKey(
   }
 
   try {
-    const res = await fetchImpl(CREEM_CLIENT_ACTIVATE_URL, {
+    const res = await fetchImpl(options?.gateUrl ?? LICENSE_GATE_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
+        action: 'activate',
         key,
-        instance_name: options?.instanceName ?? getDefaultInstanceName(),
+        instanceName: options?.instanceName ?? getDefaultInstanceName(),
       }),
     });
 
-    if (!res.ok) {
-      let msg = 'Lizenzschlüssel konnte nicht aktiviert werden.';
-      try {
-        const errBody = (await res.json()) as CreemLicenseApiResponse;
-        if (errBody.message) msg = errBody.message;
-      } catch {
-        // ignore
-      }
-      return { ok: false, error: msg };
+    const data = (await res.json().catch(() => ({}))) as LicenseGateResponse;
+    if (!res.ok || !data.ok || !data.license?.instanceId) {
+      return {
+        ok: false,
+        error: data.error || 'Lizenzschlüssel konnte nicht aktiviert werden.',
+      };
     }
 
-    const data = (await res.json()) as CreemLicenseApiResponse;
-    const validIds = allowedProductIds.filter(Boolean);
-    if (validIds.length > 0 && data.product_id && !validIds.includes(data.product_id)) {
-      return { ok: false, error: 'Dieser Schlüssel gehört zu einem anderen Produkt.' };
-    }
-    if (!isResponseActive(data)) {
-      return { ok: false, error: 'Dieser Lizenzschlüssel ist inaktiv oder erstattet.' };
-    }
-    const instanceId = data.instance?.id;
-    if (!instanceId) {
-      return { ok: false, error: 'Keine Aktivierungs-ID erhalten.' };
+    const proEngine = compileProRuntime(data.proRuntime);
+    if (!proEngine) {
+      return {
+        ok: false,
+        error: 'Pro-Exportmodul konnte nicht geladen werden. Bitte erneut versuchen.',
+      };
     }
 
-    const now = new Date().toISOString();
+    const now = data.license.validatedAt || new Date().toISOString();
     const license: StoredLicense = {
-      key: data.key ?? key,
-      instanceId,
-      productId: data.product_id ?? validIds[0] ?? '',
+      key: data.license.key || key,
+      instanceId: data.license.instanceId,
+      productId: data.license.productId || '',
+      tier: data.tier === 'team' ? 'team' : 'pro',
       activatedAt: now,
       lastValidatedAt: now,
     };
     saveStoredLicense(license, options?.storage);
-    return { ok: true, license };
+    return { ok: true, license, proEngine };
   } catch (e) {
     return {
       ok: false,
@@ -175,11 +206,17 @@ export async function activateLicenseKey(
   }
 }
 
+/**
+ * Zero-Trust Startup Validation:
+ * Never unlocks Pro from localStorage alone. Always validates the cached key against
+ * `license-gate` and requires a fresh server-delivered `proRuntime` in memory.
+ */
 export async function validateStoredLicense(
-  allowedProductIds: string[] = [],
+  _allowedProductIds: string[] = [],
   options?: {
     fetchFn?: FetchLike;
     storage?: Storage | null;
+    gateUrl?: string;
   }
 ): Promise<LicenseCheckResult> {
   const storage = options?.storage ?? getDefaultStorage();
@@ -187,45 +224,44 @@ export async function validateStoredLicense(
   if (!stored) return { ok: false };
 
   const fetchImpl = options?.fetchFn ?? globalThis.fetch;
-  if (!fetchImpl) return { ok: true, offlineKept: true, license: stored };
+  if (!fetchImpl) return { ok: false, error: 'Offline-Webprüfung nicht verfügbar.' };
 
   try {
-    const res = await fetchImpl(CREEM_CLIENT_VALIDATE_URL, {
+    const res = await fetchImpl(options?.gateUrl ?? LICENSE_GATE_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
+        action: 'validate',
         key: stored.key,
-        instance_id: stored.instanceId,
+        instanceId: stored.instanceId,
       }),
     });
 
-    if (res.status === 400 || res.status === 404) {
-      clearStoredLicense(storage);
-      return { ok: false, error: 'Gespeicherte Lizenz ungültig.' };
-    }
-    if (!res.ok) {
-      return { ok: true, offlineKept: true, license: stored };
+    const data = (await res.json().catch(() => ({}))) as LicenseGateResponse;
+    if (!res.ok || !data.ok) {
+      // Any rejection (including forged localStorage entries) immediately wipes local cache
+      if (res.status === 400 || res.status === 403 || res.status === 404) {
+        clearStoredLicense(storage);
+      }
+      return { ok: false, error: data.error || 'Gespeicherte Lizenz ungültig.' };
     }
 
-    const data = (await res.json()) as CreemLicenseApiResponse;
-    const validIds = allowedProductIds.filter(Boolean);
-    if (validIds.length > 0 && data.product_id && !validIds.includes(data.product_id)) {
-      clearStoredLicense(storage);
-      return { ok: false, error: 'Produkt-ID stimmt nicht überein.' };
-    }
-    if (!isResponseActive(data)) {
-      clearStoredLicense(storage);
-      return { ok: false, error: 'Lizenz inaktiv.' };
+    const proEngine = compileProRuntime(data.proRuntime);
+    if (!proEngine) {
+      return { ok: false, error: 'Pro-Exportmodul ungültig.' };
     }
 
     const updated: StoredLicense = {
       ...stored,
-      productId: data.product_id ?? stored.productId,
-      lastValidatedAt: new Date().toISOString(),
+      productId: data.license?.productId || stored.productId,
+      tier: data.tier === 'team' ? 'team' : stored.tier || 'pro',
+      lastValidatedAt: data.license?.validatedAt || new Date().toISOString(),
     };
     saveStoredLicense(updated, storage);
-    return { ok: true, license: updated };
+    return { ok: true, license: updated, proEngine };
   } catch {
-    return { ok: true, offlineKept: true, license: stored };
+    // Zero-trust: do NOT unlock web Pro when verification cannot reach server
+    // (Paid buyers have the standalone air-gapped Offline HTML edition for offline use.)
+    return { ok: false, error: 'Lizenzprüfung offline nicht möglich.' };
   }
 }

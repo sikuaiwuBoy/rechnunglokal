@@ -8,34 +8,52 @@ import { SITE_CONFIG } from '../config/site';
   description="Datenschutzerklärung von RechnungLokal: Alle PDF- und XML-Rechnungsdateien werden ausschließlich lokal im Browser verarbeitet und niemals hochgeladen."
   locale="de"
 >
-  <article class="mx-auto max-w-3xl px-4 py-12 sm:px-6 space-y-6 text-sm leading-relaxed text-slate-700">
-    <h1 class="text-3xl font-extrabold tracking-tight text-slate-900">Datenschutzerklärung (DSGVO / RGPD)</h1>
-    <div class="rounded-2xl border border-emerald-200 bg-emerald-50 p-5 text-emerald-950">
-      <strong>Kernversprechen — Null-Upload-Architektur:</strong> Sämtliche ausgewählten PDF/A-3- und
+  <article class="mx-auto max-w-3xl px-4 py-12 sm:px-6 space-y-6 text-sm leading-relaxed text-[#3B414D]">
+    <h1 class="text-3xl font-semibold tracking-tight text-[#151921]">Datenschutzerklärung (DSGVO / RGPD)</h1>
+    <div class="rounded-lg border border-[#C5DFCF] bg-[#EAF3EE] p-5 text-[#1B4332]">
+      <strong>Kernversprechen — Null-Upload-Architektur für Rechnungen:</strong> Sämtliche ausgewählten PDF/A-3- und
       XML-Rechnungen verbleiben zu 100 % lokal im Arbeitsspeicher Ihres Browsers. Es werden keinerlei
       Rechnungsinhalte, Steuernummern, IBANs oder Kundendaten an unsere Server oder Dritte übertragen.
     </div>
-    <section class="space-y-3">
-      <h2 class="text-lg font-bold text-slate-900">1. Lokale Verarbeitung &amp; Nachweisbarkeit</h2>
-      <p>
-        Die Dekompression von PDF-Streams, XML-Auswertung, PDF-Visualisierung sowie der DATEV-/Excel-Export
-        erfolgen ausschließlich clientseitig über JavaScript. Sie können dies jederzeit prüfen, indem Sie nach dem
-        Laden der Seite Ihre Internetverbindung trennen und beliebige Rechnungen lokal verarbeiten.
-      </p>
-      <h2 class="text-lg font-bold text-slate-900">2. Cookies, Tracking &amp; Lizenzspeicherung</h2>
-      <p>
-        Wir setzen keine Werbe-Cookies und kein Cross-Site-Tracking ein. Wenn Sie einen optionalen Pro-Lizenzschlüssel
-        aktivieren, wird lediglich der Aktivierungsstatus lokal im <code>localStorage</code> Ihres Browsers
-        gespeichert, damit die Software danach vollständig offline genutzt werden kann.
-      </p>
-      <h2 class="text-lg font-bold text-slate-900">3. Zahlungsabwicklung</h2>
-      <p>
-        Beim freiwilligen Erwerb einer Pro- oder Kanzlei-Lizenz erfolgt die Zahlung extern über unseren
-        Zahlungsdienstleister (Creem als Merchant of Record). Weitere Auskünfte erhalten Sie jederzeit unter{' '}
-        <a href={`mailto:${SITE_CONFIG.supportEmail}`} class="font-semibold text-emerald-700 hover:underline">
-          {SITE_CONFIG.supportEmail}
-        </a>.
-      </p>
+    <section class="space-y-4 rounded-lg border border-[#DDD9CE] bg-white p-6">
+      <div>
+        <h2 class="text-base font-semibold text-[#151921]">1. Lokale Rechnungsverarbeitung &amp; Nachweisbarkeit</h2>
+        <p class="mt-1.5">
+          Die Dekompression von PDF-Streams, XML-Auswertung, A4-PDF-Visualisierung sowie der DATEV-/Excel-Export
+          erfolgen ausschließlich clientseitig im Browser-RAM. Sie können dies jederzeit in den Entwicklertools
+          (F12 → Netzwerk) prüfen oder nach dem Laden der Seite die Internetverbindung trennen.
+        </p>
+      </div>
+      <div>
+        <h2 class="text-base font-semibold text-[#151921]">2. Serverseitige Pro-Lizenzprüfung (Standort Frankfurt am Main)</h2>
+        <p class="mt-1.5">
+          Wenn Sie optional einen Pro- oder Kanzlei-Lizenzschlüssel eingeben, wird ausschließlich der Lizenzschlüssel
+          (ohne jegliche Rechnungsdaten) an unsere EU-API in Frankfurt am Main (Supabase, Region <code>eu-central-1</code>)
+          übermittelt und gegen Creem geprüft. Die eigenständige Offline-HTML-Ausgabe für Lizenzkäufer benötigt überhaupt
+          keine Internetverbindung.
+        </p>
+      </div>
+      <div>
+        <h2 class="text-base font-semibold text-[#151921]">3. Freiwillige Kommentare, Feedback &amp; Dankesliste</h2>
+        <p class="mt-1.5">
+          Wenn Sie aktiv einen Kommentar im Feedback-Bereich, eine optionale Rückmeldung zum Checkout oder einen Eintrag
+          auf der Dankesliste (<code>/unterstuetzer/</code>) absenden, werden Ihre eingegebenen Angaben in unserer
+          EU-Datenbank in Frankfurt am Main gespeichert. Zum Schutz vor Missbrauch und Spam wird für das Rate-Limiting
+          ausschließlich ein gesalzener, nicht umkehrbarer SHA-256-Hash der IP-Adresse gespeichert — keine Klartext-IP
+          und keine Werbe-Cookies.
+        </p>
+      </div>
+      <div>
+        <h2 class="text-base font-semibold text-[#151921]">4. Zahlungsabwicklung &amp; Kontakt</h2>
+        <p class="mt-1.5">
+          Beim freiwilligen Erwerb einer Lizenz oder einer freiwilligen Projekt-Unterstützung erfolgt die
+          Zahlungsabwicklung extern über unseren autorisierten Merchant of Record Creem (Händlerkonto: PackCrop).
+          Auskunft, Berichtigung oder Löschung von Einträgen jederzeit per E-Mail an{' '}
+          <a href={`mailto:${SITE_CONFIG.supportEmail}`} class="font-mono text-xs text-[#183153] underline">
+            {SITE_CONFIG.supportEmail}
+          </a>.
+        </p>
+      </div>
     </section>
   </article>
 </BaseLayout>

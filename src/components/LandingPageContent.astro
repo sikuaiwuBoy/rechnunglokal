@@ -1,5 +1,6 @@
 ---
 import RechnungLokalApp from './RechnungLokalApp';
+import CommunityFeedbackBoard from './CommunityFeedbackBoard';
 import { SITE_CONFIG, type Locale } from '../config/site';
 import { UI_STRINGS } from '../config/i18n';
 
@@ -129,6 +130,29 @@ const COPY = {
     b2bBody:
       'Auf Anfrage entstehen lokale Skripte (Node.js oder Python) für PDF/A-3-Extraktion, automatische Eingangsordner oder Anbindungen an DATEV, Odoo und WooCommerce zum vereinbarten Festpreis ab 249 € — Bezahlung erst nach geprüfter Abnahme.',
     b2bCta: 'Anfrage per E-Mail (ab 249 €)',
+    scenariosEyebrow: 'Typische Praxis-Szenarien (Beispiele)',
+    scenariosTitle: 'Wofür RechnungLokal im Alltag genutzt wird',
+    scenariosSub: 'Keine fiktiven Bewertungen, sondern die drei häufigsten Arbeitsabläufe, für die das Werkzeug gebaut wurde.',
+    scenarios: [
+      {
+        role: 'Handwerk & kleines Büro',
+        title: 'Reine XRechnung-.xml ohne Zusatzsoftware als DIN-A4-PDF ablegen',
+        body: 'Lieferant sendet nur eine maschinenlesbare XML-Datei. Statt Textsalat im Browser zeigt RechnungLokal sofort alle Positionen, IBAN und Steuersätze an und speichert ein sauberes A4-PDF für die Freigabe im Team.',
+      },
+      {
+        role: 'Laufende Buchhaltung',
+        title: '60 Monatsbelege vor der Steuerberater-Übergabe lokal durchprüfen',
+        body: 'Den gesamten Eingangsordner in einem Rutsch hineinziehen: fehlerhafte Summen oder fehlende Leitweg-IDs fallen sofort auf, und der DATEV-Buchungsstapel (SKR03/SKR04) steht ohne Cloud-Upload bereit.',
+      },
+      {
+        role: 'Steuerkanzlei & Beratung',
+        title: 'Mandantendaten auf Offline-Arbeitsplätzen ohne Cloud-Freigabe prüfen',
+        body: 'Die im Kauf enthaltene Offline-HTML-Datei läuft per Doppelklick auch auf abgeschotteten Rechnern ohne Internetzugang — kein AV-Vertrag mit Drittanbietern nötig.',
+      },
+    ],
+    supportBannerTitle: 'Kostenlos genutzt und Zeit gespart?',
+    supportBannerBody: 'Wenn Ihnen die kostenlose Einzelprüfung geholfen hat, können Sie das unabhängige Projekt freiwillig mit einem beliebigen Betrag unterstützen — und sich auf Wunsch namentlich oder anonym auf der Dankesliste eintragen.',
+    supportBannerCta: 'Projekt unterstützen & Dankesliste ansehen →',
     faqTitle: 'Häufige Fragen',
     faqs: [
       {
@@ -245,6 +269,29 @@ const COPY = {
     b2bBody:
       'Réalisation sur devis fixe (à partir de 249 €) de scripts locaux Node.js/Python pour l’extraction PDF/A-3, la surveillance de dossiers ou l’export ERP — règlement après validation du livrable.',
     b2bCta: 'Demander un devis (dès 249 €)',
+    scenariosEyebrow: 'Cas pratiques courants (exemples d’usage)',
+    scenariosTitle: 'Dans quelles situations RechnungLokal fait gagner du temps',
+    scenariosSub: 'Pas de faux avis clients : voici les trois usages réels pour lesquels cet utilitaire local a été conçu.',
+    scenarios: [
+      {
+        role: 'TPE & indépendants',
+        title: 'Transformer un XML brut XRechnung ou Peppol en PDF A4 lisible',
+        body: 'Un fournisseur étranger envoie un fichier .xml seul. L’outil affiche immédiatement les lignes, la TVA et l’IBAN et exporte un PDF A4 propre sans envoyer le document sur un serveur tiers.',
+      },
+      {
+        role: 'Clôture mensuelle',
+        title: 'Contrôler 50 PDF Factur-X en lot avant l’envoi au cabinet',
+        body: 'Déposez tout le dossier d’achats d’un coup : les écarts HT/TVA/TTC apparaissent immédiatement et la synthèse Excel (UTF-8 BOM, point-virgule) est prête en un clic.',
+      },
+      {
+        role: 'Cabinet comptable',
+        title: 'Travailler sur un poste sans accès cloud ni contrat sous-traitant',
+        body: 'L’édition HTML autonome incluse dans la licence s’ouvre en local par simple double-clic, sans transfert réseau.',
+      },
+    ],
+    supportBannerTitle: 'L’outil gratuit vous a fait gagner du temps ?',
+    supportBannerBody: 'Vous pouvez soutenir librement le développement indépendant (montant libre, sans abonnement) et choisir d’apparaître nominativement ou anonymement sur la page des soutiens.',
+    supportBannerCta: 'Soutenir le projet & voir les remerciements →',
     faqTitle: 'Questions fréquentes',
     faqs: [
       {
@@ -357,6 +404,29 @@ const COPY = {
     b2bBody:
       'Fixed-scope local Node.js or Python scripts for PDF/A-3 extraction, watched directories, or DATEV/Odoo/WooCommerce exports starting at €249 — payable after live verification.',
     b2bCta: 'Email for a fixed quote (€249+)',
+    scenariosEyebrow: 'Common everyday scenarios (workflow examples)',
+    scenariosTitle: 'Where RechnungLokal saves time in practice',
+    scenariosSub: 'Rather than fabricated reviews, these are the three real accounting workflows this local tool was built to solve.',
+    scenarios: [
+      {
+        role: 'Small business & ops',
+        title: 'Turn raw Peppol or XRechnung XML into a printable A4 PDF',
+        body: 'When a supplier sends raw XML without a visual PDF, RechnungLokal renders line items, VAT breakdown, and IBAN locally into a clean A4 document for approval.',
+      },
+      {
+        role: 'Month-end bookkeeping',
+        title: 'Audit 60 supplier PDFs locally before handing off to accounting',
+        body: 'Drop the whole monthly folder at once to flag missing VAT IDs or broken tax totals and export a clean semicolon/comma Excel or German DATEV CSV.',
+      },
+      {
+        role: 'Tax practice & restricted IT',
+        title: 'Run air-gapped with zero cloud upload approval required',
+        body: 'Every paid licence includes a standalone single-file offline HTML build that works on disconnected workstations.',
+      },
+    ],
+    supportBannerTitle: 'Did the free viewer save you time today?',
+    supportBannerBody: 'You can support independent maintenance with any voluntary contribution (no subscription) and optionally add your name — or stay anonymous — on the public thank-you wall.',
+    supportBannerCta: 'Support the project & view thank-you wall →',
     faqTitle: 'Frequently asked questions',
     faqs: [
       {
@@ -601,9 +671,18 @@ const COPY = {
 
   <!-- Maker Note + Custom Integration (Calm Asymmetric Pair) -->
   <div class="mt-8 grid gap-5 lg:grid-cols-12">
-    <div class="rounded-lg border border-[#DDD9CE] bg-white p-6 lg:col-span-7">
-      <h3 class="text-sm font-semibold text-[#151921]">{COPY.makerTitle}</h3>
-      <p class="mt-2 text-xs leading-relaxed text-[#525866] sm:text-[13px]">{COPY.makerBody}</p>
+    <div class="rounded-lg border border-[#DDD9CE] bg-white p-6 lg:col-span-7 flex flex-col justify-between gap-4">
+      <div>
+        <h3 class="text-sm font-semibold text-[#151921]">{COPY.makerTitle}</h3>
+        <p class="mt-2 text-xs leading-relaxed text-[#525866] sm:text-[13px]">{COPY.makerBody}</p>
+      </div>
+      <div class="border-t border-[#ECE9E0] pt-3.5 text-xs">
+        <div class="font-medium text-[#151921]">{COPY.supportBannerTitle}</div>
+        <p class="mt-1 leading-relaxed text-[#525866]">{COPY.supportBannerBody}</p>
+        <a href="/unterstuetzer/" class="mt-2 inline-block font-medium text-[#183153] underline hover:text-[#102440]">
+          {COPY.supportBannerCta}
+        </a>
+      </div>
     </div>
     <div class="flex flex-col justify-between rounded-lg border border-[#DDD9CE] bg-[#EFECE4] p-6 lg:col-span-5">
       <div>
@@ -619,6 +698,33 @@ const COPY = {
       </a>
     </div>
   </div>
+</section>
+
+<!-- Practical Everyday Scenarios (Transparent Use Cases, Never Fake Reviews) -->
+<section class="border-t border-[#DDD9CE] bg-white py-14">
+  <div class="mx-auto max-w-6xl px-4 sm:px-6">
+    <div class="max-w-2xl">
+      <span class="font-mono text-[11px] font-medium uppercase tracking-wider text-[#183153]">{COPY.scenariosEyebrow}</span>
+      <h2 class="mt-1 text-xl font-semibold tracking-tight text-[#151921] sm:text-2xl">{COPY.scenariosTitle}</h2>
+      <p class="mt-1 text-xs leading-relaxed text-[#525866] sm:text-sm">{COPY.scenariosSub}</p>
+    </div>
+    <div class="mt-6 grid gap-5 md:grid-cols-3 text-xs">
+      {COPY.scenarios.map((sc) => (
+        <div class="rounded-lg border border-[#DDD9CE] bg-[#FAF9F5] p-5">
+          <span class="inline-flex rounded border border-[#DDD9CE] bg-white px-2 py-0.5 font-mono text-[10.5px] font-medium text-[#183153]">
+            {sc.role}
+          </span>
+          <h3 class="mt-3 text-sm font-semibold text-[#151921]">{sc.title}</h3>
+          <p class="mt-2 leading-relaxed text-[#525866]">{sc.body}</p>
+        </div>
+      ))}
+    </div>
+  </div>
+</section>
+
+<!-- Open Community Comments & Feature Requests Board -->
+<section id="feedback" class="mx-auto max-w-6xl px-4 py-14 sm:px-6">
+  <CommunityFeedbackBoard client:visible locale={locale} />
 </section>
 
 <!-- FAQ -->

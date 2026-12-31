@@ -20,6 +20,17 @@ import {
   buildEuropeanSummaryCsv,
   isoToDatevDdmm,
 } from '../src/lib/datevExport';
+import {
+  FREE_WEB_EXPORT_CAP,
+  buildFreeAuditJsonPreview,
+  buildFreeDatevPreviewCsv,
+  buildFreeLineItemsPreviewCsv,
+  buildFreeSummaryPreviewCsv,
+} from '../src/lib/freePreviewExport';
+import {
+  RL_LICENSE_STORAGE_KEY,
+  validateStoredLicense,
+} from '../src/lib/creemLicense';
 import { generateInvoiceVisualPdf, toWinAnsiSafe } from '../src/lib/invoicePdfExport';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -192,6 +203,78 @@ describe('Vector A4 Printable PDF Renderer (Solves Quba #226/#229/#218)', () => 
   });
 });
 
+describe('Zero-Trust Anti-F12 Pro License Gate & Hard 3-File Free Web Cap', () => {
+  it('hard-caps public freePreviewExport functions to 3 invoices regardless of input batch size', async () => {
+    const batch = await Promise.all(
+      DEMO_BATCH_FILES.map((f) => processInvoiceBytes(encodeUtf8(f.xml), f.name, { strictXRechnung: true }))
+    );
+    expect(batch.length).toBe(5);
+    expect(FREE_WEB_EXPORT_CAP).toBe(3);
+
+    const summaryCsv = buildFreeSummaryPreviewCsv(batch, 'de');
+    const summaryLines = summaryCsv.trim().split(/\r?\n/);
+    // 1 header + max 3 rows
+    expect(summaryLines.length).toBe(4);
+    expect(summaryCsv).not.toContain('BR-DE-15');
+
+    const datevCsv = buildFreeDatevPreviewCsv(batch, { chart: 'SKR03', direction: 'incoming' });
+    const datevLines = datevCsv.trim().split(/\r?\n/);
+    // 1 EXTF meta + 1 column header + max 3 rows
+    expect(datevLines.length).toBe(5);
+
+    const linesCsv = buildFreeLineItemsPreviewCsv(batch, 'de');
+    expect(linesCsv).not.toContain('BE-2027-0041');
+
+    const auditJson = JSON.parse(buildFreeAuditJsonPreview(batch)) as unknown[];
+    expect(auditJson.length).toBe(3);
+  });
+
+  it('rejects forged localStorage license keys and wipes local cache on 403 from license-gate', async () => {
+    const store = new Map<string, string>();
+    store.set(
+      RL_LICENSE_STORAGE_KEY,
+      JSON.stringify({
+        key: 'FORGED-F12-KEY-9999',
+        instanceId: 'fake-instance',
+        productId: 'prod_6y556UexAubqZ6O7YnwVzr',
+        activatedAt: new Date().toISOString(),
+        lastValidatedAt: new Date().toISOString(),
+      })
+    );
+    const mockStorage = {
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => void store.set(k, v),
+      removeItem: (k: string) => void store.delete(k),
+      clear: () => store.clear(),
+      key: () => null,
+      length: 1,
+    } as unknown as Storage;
+
+    const rejectFetch = async () =>
+      new Response(JSON.stringify({ ok: false, error: 'License key not found' }), {
+        status: 403,
+        headers: { 'Content-Type': 'application/json' },
+      });
+
+    const res = await validateStoredLicense([], { fetchFn: rejectFetch, storage: mockStorage });
+    expect(res.ok).toBe(false);
+    expect(res.proEngine).toBeUndefined();
+    expect(store.has(RL_LICENSE_STORAGE_KEY)).toBe(false);
+
+    // Offline / network failure must NEVER silently unlock web Pro
+    store.set(
+      RL_LICENSE_STORAGE_KEY,
+      JSON.stringify({ key: 'OFFLINE-SPOOF', instanceId: 'inst-1', productId: '' })
+    );
+    const failFetch = async () => {
+      throw new Error('network down');
+    };
+    const offlineRes = await validateStoredLicense([], { fetchFn: failFetch, storage: mockStorage });
+    expect(offlineRes.ok).toBe(false);
+    expect(offlineRes.proEngine).toBeUndefined();
+  });
+});
+
 describe.skipIf(!hasDist)('Built static dist/ invariants', () => {
   const collectHtml = (dir: string): string[] => {
     const out: string[] = [];
@@ -203,9 +286,9 @@ describe.skipIf(!hasDist)('Built static dist/ invariants', () => {
     return out;
   };
 
-  it('builds all 15 DE/FR/EN SEO & legal pages, SVG/OG brand assets, zero external fonts, and zero raw Creem hrefs', () => {
+  it('builds all 16 DE/FR/EN SEO, supporters & legal pages, SVG/OG brand assets, zero external fonts, and zero raw Creem hrefs', () => {
     const files = collectHtml(distDir);
-    expect(files.length).toBeGreaterThanOrEqual(15);
+    expect(files.length).toBeGreaterThanOrEqual(16);
 
     const deHtml = fs.readFileSync(path.join(distDir, 'index.html'), 'utf8');
     const frHtml = fs.readFileSync(path.join(distDir, 'fr', 'index.html'), 'utf8');
@@ -214,6 +297,9 @@ describe.skipIf(!hasDist)('Built static dist/ invariants', () => {
     expect(deHtml).toContain('lang="de-DE"');
     expect(deHtml).toContain('39 €');
     expect(deHtml).toContain('99 €');
+    expect(deHtml).toContain('rl-exit-modal');
+    expect(deHtml).toContain('id="feedback"');
+    expect(deHtml).toContain('/unterstuetzer/');
     expect(deHtml).toContain('/samples/XR-2027-0089-RechnungLokal-Sample.pdf');
     expect(deHtml).toContain('/samples/EXTF_Buchungsstapel_SKR03_Sample.csv');
     expect(deHtml).toContain('/og-rechnunglokal.png');
@@ -222,6 +308,8 @@ describe.skipIf(!hasDist)('Built static dist/ invariants', () => {
     expect(frHtml).toContain('Factur-X');
     expect(enHtml).toContain('lang="en"');
     expect(enHtml).toContain('Peppol BIS 3.0');
+
+    expect(fs.existsSync(path.join(distDir, 'unterstuetzer', 'index.html'))).toBe(true);
 
     expect(fs.existsSync(path.join(distDir, 'e-rechnung-pflicht-2027-checkliste', 'index.html'))).toBe(true);
     expect(fs.existsSync(path.join(distDir, 'xrechnung-oeffnen-und-drucken', 'index.html'))).toBe(true);

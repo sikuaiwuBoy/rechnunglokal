@@ -2,7 +2,25 @@ import React, { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import RechnungLokalApp from './components/RechnungLokalApp';
 import { SITE_CONFIG, type Locale } from './config/site';
+import {
+  buildDatevBuchungsstapelCsv,
+  buildEuropeanLineItemsCsv,
+  buildEuropeanSummaryCsv,
+} from './lib/datevExport';
+import type { ProBatchExporter } from './lib/freePreviewExport';
 import './styles/offline.css';
+
+const OFFLINE_PRO_EXPORTER: ProBatchExporter = {
+  exportDatev: (results, opts) => buildDatevBuchungsstapelCsv(results, opts),
+  exportSummary: (results, locale) => buildEuropeanSummaryCsv(results, locale),
+  exportLines: (results, locale) => buildEuropeanLineItemsCsv(results, locale),
+  exportJson: (results) =>
+    JSON.stringify(
+      results.map(({ rawXml: _omit, ...rest }) => rest),
+      null,
+      2
+    ),
+};
 
 function OfflineProShell() {
   const [locale, setLocale] = useState<Locale>('de');
@@ -62,7 +80,11 @@ function OfflineProShell() {
       </header>
 
       <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
-        <RechnungLokalApp locale={locale} offlineProUnlocked={true} />
+        <RechnungLokalApp
+          locale={locale}
+          offlineProUnlocked={true}
+          offlineExporter={OFFLINE_PRO_EXPORTER}
+        />
       </main>
 
       <footer className="no-print mt-10 border-t border-[#DDD9CE] bg-[#EFECE4] py-5 text-center text-xs text-[#525866]">

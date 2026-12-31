@@ -15,6 +15,67 @@ const t = UI_STRINGS[locale];
 const canonicalUrl = new URL(Astro.url.pathname, Astro.site || SITE_CONFIG.siteUrl).toString();
 const homeHref = locale === 'de' ? '/' : `/${locale}/`;
 const schemas = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
+const isSupportersPage = Astro.url.pathname.startsWith('/unterstuetzer');
+
+const EXIT_COPY = {
+  de: {
+    eyebrow: 'Kurze anonyme Rückfrage',
+    title: 'Was hat Sie gerade vom Kauf abgehalten?',
+    sub: 'Völlig freiwillig und ohne Anmeldung. Ihre ehrliche Antwort hilft mir als Entwickler, Preis oder Funktionen gezielt zu verbessern.',
+    reasons: [
+      { code: 'price_too_high', label: 'Preis ist mir derzeit zu hoch' },
+      { code: 'accidental_or_browsing', label: 'Nur kurz geschaut / versehentlich geklickt' },
+      { code: 'payment_or_invoice', label: 'Zahlungsart oder Firmenrechnung passt nicht' },
+      { code: 'missing_feature', label: 'Mir fehlt eine bestimmte Funktion' },
+      { code: 'other', label: 'Sonstiges (eigene Angabe)' },
+    ],
+    notePlaceholder: 'Optional: Was hätten Sie gebraucht oder was hat gestört?',
+    submit: 'Rückmeldung senden',
+    skip: 'Nicht jetzt',
+    thanks: 'Vielen Dank für Ihre offene Rückmeldung.',
+    supportPill: 'Projekt unterstützen · Dankesliste',
+    navSupport: 'Unterstützen',
+    navFeedback: 'Feedback',
+  },
+  fr: {
+    eyebrow: 'Question rapide et anonyme',
+    title: 'Qu’est-ce qui vous a retenu de finaliser la commande ?',
+    sub: 'Facultatif et anonyme. Votre retour aide directement le développeur à améliorer le tarif ou les fonctions.',
+    reasons: [
+      { code: 'price_too_high', label: 'Tarif trop élevé pour mon usage' },
+      { code: 'accidental_or_browsing', label: 'Simple curiosité / clic involontaire' },
+      { code: 'payment_or_invoice', label: 'Moyen de paiement ou facture B2B' },
+      { code: 'missing_feature', label: 'Une fonctionnalité précise manque' },
+      { code: 'other', label: 'Autre (préciser)' },
+    ],
+    notePlaceholder: 'Facultatif : précisez votre besoin ou ce qui a posé problème…',
+    submit: 'Envoyer le retour',
+    skip: 'Fermer',
+    thanks: 'Merci pour votre retour franc.',
+    supportPill: 'Soutenir le projet',
+    navSupport: 'Soutenir',
+    navFeedback: 'Retours',
+  },
+  en: {
+    eyebrow: 'Quick anonymous question',
+    title: 'What stopped you from completing checkout?',
+    sub: 'Completely optional and anonymous. As the solo developer, I read every note to improve pricing or missing features.',
+    reasons: [
+      { code: 'price_too_high', label: 'Price is too high for my volume' },
+      { code: 'accidental_or_browsing', label: 'Just checking / clicked by mistake' },
+      { code: 'payment_or_invoice', label: 'Payment method or company invoice issue' },
+      { code: 'missing_feature', label: 'A specific feature is missing' },
+      { code: 'other', label: 'Other (write your own reason)' },
+    ],
+    notePlaceholder: 'Optional: tell me what you needed or what felt off…',
+    submit: 'Send feedback',
+    skip: 'Dismiss',
+    thanks: 'Thank you for the candid feedback.',
+    supportPill: 'Support project · Wall',
+    navSupport: 'Support',
+    navFeedback: 'Feedback',
+  },
+}[locale];
 ---
 
 <!doctype html>
@@ -54,10 +115,12 @@ const schemas = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
           </span>
         </a>
 
-        <nav class="hidden items-center gap-6 text-xs font-medium text-[#525866] md:flex">
+        <nav class="hidden items-center gap-5 text-xs font-medium text-[#525866] md:flex">
           <a href={`${homeHref}#tool`} class="transition hover:text-[#183153]">{t.navTools}</a>
           <a href={`${homeHref}#pricing`} class="transition hover:text-[#183153]">{t.navPricing}</a>
           <a href={`${homeHref}#mandates`} class="transition hover:text-[#183153]">{t.navStandards}</a>
+          <a href={`${homeHref}#feedback`} class="transition hover:text-[#183153]">{EXIT_COPY.navFeedback}</a>
+          <a href="/unterstuetzer/" class="transition hover:text-[#183153]">{EXIT_COPY.navSupport}</a>
           <a href={`${homeHref}#faq`} class="transition hover:text-[#183153]">{t.navFaq}</a>
         </nav>
 
@@ -88,6 +151,106 @@ const schemas = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
       <slot />
     </main>
 
+    <!-- Quiet, Dismissible Voluntary Support Micro-Widget (Hidden on /unterstuetzer/) -->
+    {!isSupportersPage && (
+      <div
+        id="rl-support-pill"
+        class="no-print fixed bottom-4 right-4 z-30 hidden items-center gap-2 rounded-md border border-[#C9C4B8] bg-[#FAF9F5]/95 px-3 py-2 text-xs shadow-sm backdrop-blur-xs sm:inline-flex"
+      >
+        <a
+          href="/unterstuetzer/"
+          class="inline-flex items-center gap-2 font-medium text-[#183153] hover:underline"
+        >
+          <span class="inline-block h-2 w-2 rounded-full bg-[#1B5E42]" aria-hidden="true"></span>
+          <span>{EXIT_COPY.supportPill}</span>
+        </a>
+        <button
+          type="button"
+          id="rl-support-pill-close"
+          aria-label="Hinweis schließen"
+          class="ml-1 cursor-pointer text-[#6E7482] hover:text-[#151921]"
+        >
+          ×
+        </button>
+      </div>
+    )}
+
+    <!-- Abandoned-Checkout Exit Reason Modal (Triggered max 1x/session after returning from Creem tab without Pro) -->
+    <div
+      id="rl-exit-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="rl-exit-title"
+      class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-[#151921]/45 p-4"
+    >
+      <div class="w-full max-w-md rounded-lg border border-[#C9C4B8] bg-[#FAF9F5] p-6 shadow-lg">
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <p class="font-mono text-[10.5px] font-medium uppercase tracking-wider text-[#183153]">
+              {EXIT_COPY.eyebrow}
+            </p>
+            <h2 id="rl-exit-title" class="mt-1 text-base font-semibold text-[#151921]">
+              {EXIT_COPY.title}
+            </h2>
+          </div>
+          <button
+            type="button"
+            id="rl-exit-close"
+            aria-label="Schließen"
+            class="cursor-pointer rounded px-1.5 py-0.5 text-sm text-[#6E7482] hover:bg-[#EFECE4] hover:text-[#151921]"
+          >
+            ×
+          </button>
+        </div>
+        <p class="mt-1.5 text-xs leading-relaxed text-[#525866]">{EXIT_COPY.sub}</p>
+
+        <form id="rl-exit-form" class="mt-4 space-y-2.5 text-xs">
+          <input type="text" id="rl-exit-hp" tabindex="-1" autocomplete="off" aria-hidden="true" class="hidden" />
+          <div class="space-y-1.5">
+            {EXIT_COPY.reasons.map((r, i) => (
+              <label class="flex cursor-pointer items-center gap-2.5 rounded border border-[#DDD9CE] bg-white px-3 py-2 text-[#151921] transition hover:border-[#183153]">
+                <input
+                  type="radio"
+                  name="rl_reason"
+                  value={r.code}
+                  checked={i === 0}
+                  class="h-3.5 w-3.5 accent-[#183153]"
+                />
+                <span>{r.label}</span>
+              </label>
+            ))}
+          </div>
+
+          <textarea
+            id="rl-exit-note"
+            rows="3"
+            maxlength="600"
+            placeholder={EXIT_COPY.notePlaceholder}
+            class="w-full rounded border border-[#C9C4B8] bg-white px-3 py-2 text-xs text-[#151921]"
+          ></textarea>
+
+          <div id="rl-exit-status" class="hidden rounded border border-[#C5DFCF] bg-[#EAF3EE] px-3 py-2 text-xs text-[#1B5E42]"></div>
+
+          <div class="flex items-center justify-end gap-2 pt-1">
+            <button
+              type="button"
+              id="rl-exit-skip"
+              class="cursor-pointer rounded-md border border-[#C9C4B8] bg-white px-3.5 py-2 text-xs font-medium text-[#525866] hover:text-[#151921]"
+            >
+              {EXIT_COPY.skip}
+            </button>
+            <button
+              type="submit"
+              id="rl-exit-submit"
+              class="cursor-pointer rounded-md bg-[#183153] px-4 py-2 text-xs font-medium text-white hover:bg-[#102440]"
+            >
+              {EXIT_COPY.submit}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
     <!-- Footer -->
     <footer class="no-print mt-16 border-t border-[#DDD9CE] bg-[#EFECE4]">
       <div class="mx-auto max-w-6xl px-4 py-8 sm:px-6 space-y-5">
@@ -102,6 +265,7 @@ const schemas = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
           <a href="/fr/lire-facture-factur-x-gratuit/" class="hover:text-[#183153] hover:underline">Factur-X (FR)</a>
           <a href="/fr/factur-x-excel/" class="hover:text-[#183153] hover:underline">Factur-X Excel</a>
           <a href="/en/peppol-ubl-viewer-belgium/" class="hover:text-[#183153] hover:underline">Peppol UBL (BE/EU)</a>
+          <a href="/unterstuetzer/" class="font-medium text-[#183153] hover:underline">Unterstützer &amp; Dankesliste</a>
         </div>
         <div class="flex flex-wrap items-start justify-between gap-4 text-xs text-[#525866]">
           <div class="max-w-2xl leading-relaxed">
@@ -112,6 +276,7 @@ const schemas = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
             </span>
           </div>
           <div class="flex flex-wrap items-center gap-4 font-medium text-[#151921]">
+            <a href="/unterstuetzer/" class="hover:text-[#183153] hover:underline">Unterstützen</a>
             <a href="/impressum/" class="hover:text-[#183153] hover:underline">Impressum</a>
             <a href="/datenschutz/" class="hover:text-[#183153] hover:underline">Datenschutz</a>
             <a href="/agb/" class="hover:text-[#183153] hover:underline">AGB &amp; Widerruf</a>
@@ -123,19 +288,123 @@ const schemas = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
       </div>
     </footer>
 
-    <!-- Delegated Zero-Crawler Checkout Click Handler (RAW_CREEM_HREFS=0) -->
-    <script is:inline>
-      document.addEventListener('click', function (ev) {
-        var btn = ev.target && ev.target.closest ? ev.target.closest('[data-plan-checkout]') : null;
-        if (!btn) return;
-        var url = btn.getAttribute('data-checkout-url');
-        var mailto = btn.getAttribute('data-mailto-fallback');
-        if (url && /^https:\/\//.test(url)) {
-          window.open(url, '_blank', 'noopener,noreferrer');
-        } else if (mailto) {
-          window.location.href = mailto;
+    <!-- Delegated Zero-Crawler Checkout Handler + Abandoned-Checkout Exit Reason Collector -->
+    <script is:inline define:vars={{ apiBase: SITE_CONFIG.supabaseApiBase, pageLocale: locale, thanksText: EXIT_COPY.thanks }}>
+      (function () {
+        var pill = document.getElementById('rl-support-pill');
+        var pillClose = document.getElementById('rl-support-pill-close');
+        try {
+          if (pill && sessionStorage.getItem('rl_pill_hidden') === '1') {
+            pill.classList.add('hidden');
+            pill.classList.remove('sm:inline-flex');
+          }
+        } catch (e) {}
+        if (pillClose && pill) {
+          pillClose.addEventListener('click', function () {
+            pill.classList.add('hidden');
+            pill.classList.remove('sm:inline-flex');
+            try { sessionStorage.setItem('rl_pill_hidden', '1'); } catch (e) {}
+          });
         }
-      });
+
+        document.addEventListener('click', function (ev) {
+          var btn = ev.target && ev.target.closest ? ev.target.closest('[data-plan-checkout]') : null;
+          if (!btn) return;
+          var plan = btn.getAttribute('data-plan-checkout') || 'pro';
+          if (plan !== 'donation') {
+            try {
+              sessionStorage.setItem('rl_pending_checkout', JSON.stringify({ plan: plan, locale: pageLocale, openedAt: Date.now() }));
+            } catch (e) {}
+          }
+          var url = btn.getAttribute('data-checkout-url');
+          var mailto = btn.getAttribute('data-mailto-fallback');
+          if (url && /^https:\/\//.test(url)) {
+            window.open(url, '_blank', 'noopener,noreferrer');
+          } else if (mailto) {
+            window.location.href = mailto;
+          }
+        });
+
+        var modal = document.getElementById('rl-exit-modal');
+        var form = document.getElementById('rl-exit-form');
+        var closeBtn = document.getElementById('rl-exit-close');
+        var skipBtn = document.getElementById('rl-exit-skip');
+        var noteEl = document.getElementById('rl-exit-note');
+        var hpEl = document.getElementById('rl-exit-hp');
+        var statusEl = document.getElementById('rl-exit-status');
+        var submitBtn = document.getElementById('rl-exit-submit');
+        var activePlan = 'pro';
+
+        function hideModal() {
+          if (!modal) return;
+          modal.classList.add('hidden');
+          modal.classList.remove('flex');
+        }
+
+        function maybePromptExitReason() {
+          if (!modal || window.__RL_PRO_ACTIVE) return;
+          try {
+            if (sessionStorage.getItem('rl_feedback_done') === '1') return;
+            var raw = sessionStorage.getItem('rl_pending_checkout');
+            if (!raw) return;
+            var parsed = JSON.parse(raw);
+            if (!parsed || !parsed.openedAt || Date.now() - parsed.openedAt < 2000) return;
+            activePlan = parsed.plan || 'pro';
+            sessionStorage.removeItem('rl_pending_checkout');
+            sessionStorage.setItem('rl_feedback_done', '1');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+          } catch (e) {}
+        }
+
+        document.addEventListener('visibilitychange', function () {
+          if (document.visibilityState === 'visible') maybePromptExitReason();
+        });
+        window.addEventListener('focus', maybePromptExitReason);
+
+        if (closeBtn) closeBtn.addEventListener('click', hideModal);
+        if (skipBtn) skipBtn.addEventListener('click', hideModal);
+        if (modal) {
+          modal.addEventListener('click', function (ev) {
+            if (ev.target === modal) hideModal();
+          });
+        }
+        document.addEventListener('keydown', function (ev) {
+          if (ev.key === 'Escape') hideModal();
+        });
+
+        if (form) {
+          form.addEventListener('submit', function (ev) {
+            ev.preventDefault();
+            var checked = form.querySelector('input[name="rl_reason"]:checked');
+            var reasonCode = checked ? checked.value : 'other';
+            var customNote = noteEl ? noteEl.value.trim() : '';
+            var hp = hpEl ? hpEl.value : '';
+            if (submitBtn) submitBtn.disabled = true;
+            fetch(apiBase + '/community-api', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                kind: 'checkout_feedback',
+                site: 'rechnunglokal',
+                plan: activePlan,
+                locale: pageLocale,
+                reason_code: reasonCode,
+                custom_note: customNote,
+                hp: hp,
+              }),
+            })
+              .catch(function () {})
+              .finally(function () {
+                if (statusEl) {
+                  statusEl.textContent = thanksText;
+                  statusEl.classList.remove('hidden');
+                }
+                setTimeout(hideModal, 1400);
+              });
+          });
+        }
+      })();
     </script>
   </body>
 </html>

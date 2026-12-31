@@ -21,13 +21,15 @@ import {
   processInvoiceBytes,
   type EInvoiceResult,
 } from '../lib/euEinvoice';
+import type { DatevChart, DatevDirection } from '../lib/datevExport';
 import {
-  buildDatevBuchungsstapelCsv,
-  buildEuropeanLineItemsCsv,
-  buildEuropeanSummaryCsv,
-  type DatevChart,
-  type DatevDirection,
-} from '../lib/datevExport';
+  FREE_WEB_EXPORT_CAP,
+  buildFreeAuditJsonPreview,
+  buildFreeDatevPreviewCsv,
+  buildFreeLineItemsPreviewCsv,
+  buildFreeSummaryPreviewCsv,
+  type ProBatchExporter,
+} from '../lib/freePreviewExport';
 import { generateInvoiceVisualPdf } from '../lib/invoicePdfExport';
 import { SITE_CONFIG, openPlanCheckout, type Locale } from '../config/site';
 import { UI_STRINGS } from '../config/i18n';
@@ -42,6 +44,13 @@ import {
 interface Props {
   locale?: Locale;
   offlineProUnlocked?: boolean;
+  offlineExporter?: ProBatchExporter;
+}
+
+declare global {
+  interface Window {
+    __RL_PRO_ACTIVE?: boolean;
+  }
 }
 
 function downloadBlob(data: BlobPart, filename: string, mime: string) {
@@ -68,7 +77,11 @@ function fmtMoney(val: number | null | undefined, currency = 'EUR', locale: Loca
   }
 }
 
-export default function RechnungLokalApp({ locale = 'de', offlineProUnlocked = false }: Props) {
+export default function RechnungLokalApp({
+  locale = 'de',
+  offlineProUnlocked = false,
+  offlineExporter,
+}: Props) {
   const t = UI_STRINGS[locale];
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -86,8 +99,14 @@ export default function RechnungLokalApp({ locale = 'de', offlineProUnlocked = f
   const [datevChart, setDatevChart] = useState<DatevChart>('SKR03');
   const [datevDir, setDatevDir] = useState<DatevDirection>('incoming');
 
-  // Pro License state
+  // Zero-Trust Pro License state:
+  // On the public web app, proEngine is NULL until server-side Frankfurt `license-gate`
+  // validates the key against Creem and delivers the Pro unlimited exporter runtime.
   const [license, setLicense] = useState<StoredLicense | null>(null);
+  const [proEngine, setProEngine] = useState<ProBatchExporter | null>(
+    offlineProUnlocked && offlineExporter ? offlineExporter : null
+  );
+  const [verifyingStored, setVerifyingStored] = useState(false);
   const [showKeyBox, setShowKeyBox] = useState(false);
   const [keyInput, setKeyInput] = useState('');
   const [keyBusy, setKeyBusy] = useState(false);
@@ -97,25 +116,41 @@ export default function RechnungLokalApp({ locale = 'de', offlineProUnlocked = f
     () => [SITE_CONFIG.plans.pro.productId, SITE_CONFIG.plans.team.productId].filter(Boolean),
     []
   );
-  const isPro = offlineProUnlocked || Boolean(license);
+  const isPro = Boolean(proEngine);
 
   useEffect(() => {
-    const stored = loadStoredLicense();
-    if (stored) {
-      setLicense(stored);
-      void validateStoredLicense(allowedIds).then((res) => {
-        if (!res.ok) setLicense(null);
-        else if (res.license) setLicense(res.license);
-      });
+    if (typeof window !== 'undefined') {
+      window.__RL_PRO_ACTIVE = isPro;
     }
-  }, [allowedIds]);
+  }, [isPro]);
+
+  useEffect(() => {
+    if (offlineProUnlocked && offlineExporter) {
+      setProEngine(offlineExporter);
+      return;
+    }
+    const stored = loadStoredLicense();
+    if (!stored) return;
+    let cancelled = false;
+    setVerifyingStored(true);
+    void validateStoredLicense(allowedIds).then((res) => {
+      if (cancelled) return;
+      setVerifyingStored(false);
+      if (res.ok && res.license && res.proEngine) {
+        setLicense(res.license);
+        setProEngine(res.proEngine);
+      } else {
+        setLicense(null);
+        setProEngine(null);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [allowedIds, offlineProUnlocked, offlineExporter]);
 
   const selected = results[selectedIdx] ?? null;
-  const exportableResults = useMemo(
-    () => (isPro ? results : results.slice(0, SITE_CONFIG.freeBatchLimit)),
-    [results, isPro]
-  );
-  const isBatchCapped = !isPro && results.length > SITE_CONFIG.freeBatchLimit;
+  const isBatchCapped = !isPro && results.length > FREE_WEB_EXPORT_CAP;
 
   const stats = useMemo(() => {
     let valid = 0;
@@ -185,31 +220,37 @@ export default function RechnungLokalApp({ locale = 'de', offlineProUnlocked = f
   };
 
   const handleExportDatev = () => {
-    if (exportableResults.length === 0) return;
-    const csv = buildDatevBuchungsstapelCsv(exportableResults, { chart: datevChart, direction: datevDir });
+    if (results.length === 0) return;
+    const csv = proEngine
+      ? proEngine.exportDatev(results, { chart: datevChart, direction: datevDir })
+      : buildFreeDatevPreviewCsv(results, { chart: datevChart, direction: datevDir });
     const stamp = new Date().toISOString().slice(0, 10);
     downloadBlob(csv, `EXTF_Buchungsstapel_${datevChart}_${stamp}.csv`, 'text/csv;charset=utf-8');
   };
 
   const handleExportSummary = () => {
-    if (exportableResults.length === 0) return;
-    const csv = buildEuropeanSummaryCsv(exportableResults, locale);
+    if (results.length === 0) return;
+    const csv = proEngine
+      ? proEngine.exportSummary(results, locale)
+      : buildFreeSummaryPreviewCsv(results, locale);
     const stamp = new Date().toISOString().slice(0, 10);
     downloadBlob(csv, `RechnungLokal_Uebersicht_${stamp}.csv`, 'text/csv;charset=utf-8');
   };
 
   const handleExportLines = () => {
-    if (exportableResults.length === 0) return;
-    const csv = buildEuropeanLineItemsCsv(exportableResults, locale);
+    if (results.length === 0) return;
+    const csv = proEngine
+      ? proEngine.exportLines(results, locale)
+      : buildFreeLineItemsPreviewCsv(results, locale);
     const stamp = new Date().toISOString().slice(0, 10);
     downloadBlob(csv, `RechnungLokal_Positionen_${stamp}.csv`, 'text/csv;charset=utf-8');
   };
 
   const handleExportJson = () => {
-    if (exportableResults.length === 0) return;
-    const clean = exportableResults.map(({ rawXml: _omit, ...rest }) => rest);
+    if (results.length === 0) return;
+    const json = proEngine ? proEngine.exportJson(results) : buildFreeAuditJsonPreview(results);
     const stamp = new Date().toISOString().slice(0, 10);
-    downloadBlob(JSON.stringify(clean, null, 2), `RechnungLokal_Audit_${stamp}.json`, 'application/json;charset=utf-8');
+    downloadBlob(json, `RechnungLokal_Audit_${stamp}.json`, 'application/json;charset=utf-8');
   };
 
   const handleActivateKey = async (e: React.FormEvent) => {
@@ -218,12 +259,13 @@ export default function RechnungLokalApp({ locale = 'de', offlineProUnlocked = f
     setKeyFeedback(null);
     const res = await activateLicenseKey(keyInput, allowedIds);
     setKeyBusy(false);
-    if (res.ok && res.license) {
+    if (res.ok && res.license && res.proEngine) {
       setLicense(res.license);
+      setProEngine(res.proEngine);
       setKeyInput('');
       setKeyFeedback(t.proActiveBadge);
     } else {
-      setKeyFeedback(res.error || 'Error');
+      setKeyFeedback(res.error || 'Lizenzschlüssel konnte nicht geprüft werden.');
     }
   };
 
@@ -334,12 +376,22 @@ export default function RechnungLokalApp({ locale = 'de', offlineProUnlocked = f
             </label>
           </div>
           <div className="flex flex-wrap items-center gap-1.5 font-mono text-[11px]">
-            <span className="text-[#6E7482]">{locale === 'de' ? 'Direkt testen:' : locale === 'fr' ? 'Exemples :' : 'Quick test:'}</span>
+            <span className="text-[#6E7482]">
+              {locale === 'de' ? 'Direkt testen:' : locale === 'fr' ? 'Exemples :' : 'Quick test:'}
+            </span>
             {[
               { idx: 0, label: 'ZUGFeRD (DE)' },
               { idx: 1, label: 'XRechnung 3.0' },
               { idx: 3, label: 'Peppol (BE)' },
-              { idx: 4, label: locale === 'de' ? 'Fehlerfall (Vorsteuer)' : locale === 'fr' ? 'Cas d’erreur TVA' : 'VAT Error Case' },
+              {
+                idx: 4,
+                label:
+                  locale === 'de'
+                    ? 'Fehlerfall (Vorsteuer)'
+                    : locale === 'fr'
+                      ? 'Cas d’erreur TVA'
+                      : 'VAT Error Case',
+              },
             ].map((chip) => (
               <button
                 key={chip.idx}
@@ -377,24 +429,32 @@ export default function RechnungLokalApp({ locale = 'de', offlineProUnlocked = f
                   {t.totalGrossLabel}: {fmtMoney(stats.grossSum, results[0]?.currency || 'EUR', locale)}
                 </span>
                 <span className="rounded border border-[#DDD9CE] bg-white px-2 py-0.5 font-mono text-[10px] text-[#525866]">
-                  {locale === 'de' ? '0 Byte hochgeladen · lokal im RAM' : locale === 'fr' ? '0 octet envoyé · RAM locale' : '0 bytes uploaded · local RAM'}
+                  {locale === 'de'
+                    ? '0 Byte hochgeladen · lokal im RAM'
+                    : locale === 'fr'
+                      ? '0 octet envoyé · RAM locale'
+                      : '0 bytes uploaded · local RAM'}
                 </span>
               </div>
 
               {isPro ? (
                 <div className="flex items-center gap-2 rounded-md border border-[#C5DFCF] bg-[#EAF3EE] px-3 py-1.5 text-xs font-medium text-[#1B5E42]">
                   <ShieldCheck className="h-4 w-4 text-[#1B5E42]" />
-                  <span>{t.proActiveBadge}</span>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      clearStoredLicense();
-                      setLicense(null);
-                    }}
-                    className="ml-1 cursor-pointer text-[11px] text-[#525866] underline"
-                  >
-                    ×
-                  </button>
+                  <span>{license?.tier === 'team' ? 'Kanzlei-Lizenz aktiv' : t.proActiveBadge}</span>
+                  {!offlineProUnlocked && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        clearStoredLicense();
+                        setLicense(null);
+                        setProEngine(null);
+                      }}
+                      className="ml-1 cursor-pointer text-[11px] text-[#525866] underline"
+                      title="Lizenz abmelden"
+                    >
+                      ×
+                    </button>
+                  )}
                 </div>
               ) : (
                 <button
@@ -403,7 +463,7 @@ export default function RechnungLokalApp({ locale = 'de', offlineProUnlocked = f
                   className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-[#DDD9CE] bg-[#FAF9F5] px-3 py-1.5 text-xs font-medium text-[#525866] hover:border-[#183153] hover:text-[#151921]"
                 >
                   <KeyRound className="h-3.5 w-3.5 text-[#183153]" />
-                  {t.haveKeyBtn}
+                  {verifyingStored ? 'Prüfe Lizenz…' : t.haveKeyBtn}
                 </button>
               )}
             </div>
@@ -470,25 +530,25 @@ export default function RechnungLokalApp({ locale = 'de', offlineProUnlocked = f
 
             {/* Free 3-file batch cap upgrade banner */}
             {isBatchCapped && (
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-300 bg-amber-50 p-4 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-[#D4B886] bg-[#FBF6EA] p-4 text-xs">
                 <div className="flex items-start gap-2.5 max-w-2xl">
-                  <Lock className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
-                  <p className="font-medium leading-relaxed text-amber-950">
-                    {t.freeCapNotice(SITE_CONFIG.freeBatchLimit, results.length)}
+                  <Lock className="mt-0.5 h-4 w-4 shrink-0 text-[#8A5A12]" />
+                  <p className="font-medium leading-relaxed text-[#4E340B]">
+                    {t.freeCapNotice(FREE_WEB_EXPORT_CAP, results.length)}
                   </p>
                 </div>
                 <div className="flex flex-wrap gap-2">
                   <button
                     type="button"
                     onClick={() => openPlanCheckout('pro', locale)}
-                    className="cursor-pointer rounded-xl bg-slate-900 px-4 py-2 text-xs font-bold text-white hover:bg-slate-800"
+                    className="cursor-pointer rounded-md bg-[#183153] px-4 py-2 text-xs font-medium text-white hover:bg-[#102440]"
                   >
                     {t.unlockProBtn}
                   </button>
                   <button
                     type="button"
                     onClick={() => openPlanCheckout('team', locale)}
-                    className="cursor-pointer rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-bold text-slate-900 hover:bg-slate-100"
+                    className="cursor-pointer rounded-md border border-[#183153] bg-white px-3.5 py-2 text-xs font-medium text-[#183153] hover:bg-[#FAF9F5]"
                   >
                     {t.unlockTeamBtn}
                   </button>
@@ -496,85 +556,92 @@ export default function RechnungLokalApp({ locale = 'de', offlineProUnlocked = f
               </div>
             )}
 
-            {/* Inline License Activation Drawer */}
+            {/* Inline Server-Verified License Activation Drawer */}
             {showKeyBox && !isPro && (
               <form
                 onSubmit={handleActivateKey}
-                className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs"
+                className="flex flex-wrap items-center gap-2 rounded-md border border-[#DDD9CE] bg-[#FAF9F5] p-3 text-xs"
               >
                 <input
                   type="text"
                   value={keyInput}
                   onChange={(e) => setKeyInput(e.target.value)}
                   placeholder={t.keyPlaceholder}
-                  className="min-w-[220px] flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-xs text-slate-900"
+                  className="min-w-[220px] flex-1 rounded border border-[#C9C4B8] bg-white px-3 py-2 font-mono text-xs text-[#151921]"
                 />
                 <button
                   type="submit"
                   disabled={keyBusy}
-                  className="cursor-pointer rounded-lg bg-emerald-700 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-800 disabled:opacity-50"
+                  className="cursor-pointer rounded-md bg-[#183153] px-4 py-2 text-xs font-medium text-white hover:bg-[#102440] disabled:opacity-50"
                 >
-                  {keyBusy ? '...' : t.activateBtn}
+                  {keyBusy ? '…' : t.activateBtn}
                 </button>
-                {keyFeedback && <span className="w-full font-semibold text-amber-800">{keyFeedback}</span>}
+                <span className="w-full text-[11px] text-[#525866]">
+                  {locale === 'de'
+                    ? 'Serverseitige Prüfung über unseren EU-Standort Frankfurt (0 Byte Rechnungsdaten übertragen).'
+                    : locale === 'fr'
+                      ? 'Vérification de clé côté serveur à Francfort (0 octet de facture transmis).'
+                      : 'Server-side license check via Frankfurt EU (0 bytes of invoice data transmitted).'}
+                </span>
+                {keyFeedback && <span className="w-full font-medium text-[#9E2A2B]">{keyFeedback}</span>}
               </form>
             )}
 
             {/* Batch Table */}
-            <div className="overflow-x-auto rounded-xl border border-slate-200">
+            <div className="overflow-x-auto rounded-md border border-[#DDD9CE]">
               <table className="w-full min-w-[680px] text-left text-xs">
                 <thead>
-                  <tr className="border-b border-slate-200 bg-slate-50 text-[11px] uppercase tracking-wider text-slate-500">
-                    <th className="px-3.5 py-2.5">#</th>
-                    <th className="px-3.5 py-2.5">Status</th>
-                    <th className="px-3.5 py-2.5">Standard</th>
-                    <th className="px-3.5 py-2.5">{t.invoiceNoLabel}</th>
-                    <th className="px-3.5 py-2.5">{t.issueDateLabel}</th>
-                    <th className="px-3.5 py-2.5">{t.sellerLabel}</th>
-                    <th className="px-3.5 py-2.5 text-right">{t.grossLabel}</th>
+                  <tr className="border-b border-[#DDD9CE] bg-[#EFECE4]/70 font-mono text-[11px] uppercase tracking-wider text-[#525866]">
+                    <th className="px-3.5 py-2.5 font-medium">#</th>
+                    <th className="px-3.5 py-2.5 font-medium">Status</th>
+                    <th className="px-3.5 py-2.5 font-medium">Standard</th>
+                    <th className="px-3.5 py-2.5 font-medium">{t.invoiceNoLabel}</th>
+                    <th className="px-3.5 py-2.5 font-medium">{t.issueDateLabel}</th>
+                    <th className="px-3.5 py-2.5 font-medium">{t.sellerLabel}</th>
+                    <th className="px-3.5 py-2.5 text-right font-medium">{t.grossLabel}</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-[#ECE9E0]">
                   {results.map((r, idx) => {
                     const active = idx === selectedIdx;
-                    const beyondFreeCap = !isPro && idx >= SITE_CONFIG.freeBatchLimit;
+                    const beyondFreeCap = !isPro && idx >= FREE_WEB_EXPORT_CAP;
                     return (
                       <tr
                         key={`${r.source}-${idx}`}
                         onClick={() => setSelectedIdx(idx)}
                         className={`cursor-pointer transition ${
-                          active ? 'bg-emerald-50/80 font-semibold' : 'hover:bg-slate-50'
+                          active ? 'bg-[#EFECE4]/80 font-medium' : 'hover:bg-[#FAF9F5]'
                         }`}
                       >
-                        <td className="px-3.5 py-2.5 tabular-nums text-slate-500">
+                        <td className="px-3.5 py-2.5 font-mono tabular-nums text-[#525866]">
                           {idx + 1}
                           {beyondFreeCap && (
-                            <span title="Pro Batch" className="ml-1 inline-flex align-middle text-amber-700">
+                            <span title="Pro Batch" className="ml-1 inline-flex align-middle text-[#8A5A12]">
                               <Lock className="h-3 w-3" />
                             </span>
                           )}
                         </td>
                         <td className="px-3.5 py-2.5">
                           {r.isValid ? (
-                            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-bold text-emerald-800">
+                            <span className="inline-flex items-center gap-1 rounded border border-[#C5DFCF] bg-[#EAF3EE] px-2 py-0.5 font-mono text-[10.5px] font-medium text-[#1B5E42]">
                               PASS
                             </span>
                           ) : (
-                            <span className="inline-flex items-center gap-1 rounded-full bg-red-100 px-2 py-0.5 text-[11px] font-bold text-red-800">
+                            <span className="inline-flex items-center gap-1 rounded border border-[#E6C4C4] bg-[#FBF0F0] px-2 py-0.5 font-mono text-[10.5px] font-medium text-[#9E2A2B]">
                               FAIL ({r.errorCount || 1})
                             </span>
                           )}
                         </td>
-                        <td className="px-3.5 py-2.5 text-slate-700">
+                        <td className="px-3.5 py-2.5 text-[#3B414D]">
                           {r.format || 'XML'}
-                          <span className="ml-1 text-[10px] text-slate-400">({r.syntax || '–'})</span>
+                          <span className="ml-1 font-mono text-[10px] text-[#6E7482]">({r.syntax || '–'})</span>
                         </td>
-                        <td className="px-3.5 py-2.5 font-mono text-slate-900">
+                        <td className="px-3.5 py-2.5 font-mono text-[#151921]">
                           {r.invoiceNumber || r.source}
                         </td>
-                        <td className="px-3.5 py-2.5 tabular-nums text-slate-600">{r.issueDate || '–'}</td>
-                        <td className="px-3.5 py-2.5 text-slate-800">{r.sellerName || '–'}</td>
-                        <td className="px-3.5 py-2.5 text-right tabular-nums font-bold text-slate-900">
+                        <td className="px-3.5 py-2.5 font-mono tabular-nums text-[#525866]">{r.issueDate || '–'}</td>
+                        <td className="px-3.5 py-2.5 text-[#151921]">{r.sellerName || '–'}</td>
+                        <td className="px-3.5 py-2.5 text-right font-mono tabular-nums font-medium text-[#151921]">
                           {fmtMoney(r.grossTotal, r.currency, locale)}
                         </td>
                       </tr>
@@ -645,61 +712,63 @@ export default function RechnungLokalApp({ locale = 'de', offlineProUnlocked = f
               {activeTab === 'visual' && (
                 <div className="p-6 space-y-6">
                   {selected.error ? (
-                    <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-900">
+                    <div className="rounded-md border border-[#E6C4C4] bg-[#FBF0F0] p-4 text-sm text-[#7A1E1F]">
                       <strong>{selected.source}:</strong> {selected.error}
                     </div>
                   ) : (
                     <>
                       {/* Invoice Paper Header */}
-                      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-200 pb-5">
+                      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#ECE9E0] pb-5">
                         <div>
                           <div className="flex flex-wrap items-center gap-2">
-                            <span className="rounded-md bg-slate-900 px-2.5 py-0.5 text-xs font-bold text-white">
+                            <span className="rounded bg-[#183153] px-2 py-0.5 font-mono text-[11px] font-medium text-white">
                               {selected.format}
                             </span>
-                            <span className="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-700">
+                            <span className="rounded border border-[#DDD9CE] bg-[#FAF9F5] px-2 py-0.5 font-mono text-[11px] text-[#525866]">
                               {selected.profile} ({selected.syntax})
                             </span>
                             {selected.isValid ? (
-                              <span className="inline-flex items-center gap-1 rounded-md bg-emerald-100 px-2 py-0.5 text-xs font-bold text-emerald-800">
+                              <span className="inline-flex items-center gap-1 rounded border border-[#C5DFCF] bg-[#EAF3EE] px-2 py-0.5 font-mono text-[11px] font-medium text-[#1B5E42]">
                                 <CheckCircle2 className="h-3.5 w-3.5" /> EN 16931 OK
                               </span>
                             ) : (
-                              <span className="inline-flex items-center gap-1 rounded-md bg-red-100 px-2 py-0.5 text-xs font-bold text-red-800">
+                              <span className="inline-flex items-center gap-1 rounded border border-[#E6C4C4] bg-[#FBF0F0] px-2 py-0.5 font-mono text-[11px] font-medium text-[#9E2A2B]">
                                 <AlertTriangle className="h-3.5 w-3.5" /> {selected.errorCount} {t.invalidLabel}
                               </span>
                             )}
                           </div>
-                          <h4 className="mt-2.5 text-2xl font-extrabold tracking-tight text-slate-900">
+                          <h4 className="mt-2.5 text-2xl font-semibold tracking-tight text-[#151921]">
                             {selected.invoiceNumber || selected.source}
                             {btBadge('BT-1')}
                           </h4>
-                          <p className="mt-0.5 text-xs text-slate-500">{selected.source}</p>
+                          <p className="mt-0.5 font-mono text-xs text-[#6E7482]">{selected.source}</p>
                         </div>
 
-                        <div className="grid grid-cols-2 gap-x-6 gap-y-2 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-xs">
+                        <div className="grid grid-cols-2 gap-x-6 gap-y-2 rounded-md border border-[#DDD9CE] bg-[#FAF9F5] px-4 py-3 text-xs">
                           <div>
-                            <div className="text-[10px] font-bold uppercase text-slate-500">
+                            <div className="font-mono text-[10px] uppercase text-[#6E7482]">
                               {t.issueDateLabel}
                               {btBadge('BT-2')}
                             </div>
-                            <div className="font-bold tabular-nums text-slate-900">{selected.issueDate || '–'}</div>
+                            <div className="font-mono font-medium tabular-nums text-[#151921]">
+                              {selected.issueDate || '–'}
+                            </div>
                           </div>
                           <div>
-                            <div className="text-[10px] font-bold uppercase text-slate-500">
+                            <div className="font-mono text-[10px] uppercase text-[#6E7482]">
                               {t.dueDateLabel}
                               {btBadge('BT-9')}
                             </div>
-                            <div className="font-bold tabular-nums text-slate-900">
+                            <div className="font-mono font-medium tabular-nums text-[#151921]">
                               {selected.payment?.dueDate || '–'}
                             </div>
                           </div>
                           <div className="col-span-2">
-                            <div className="text-[10px] font-bold uppercase text-slate-500">
+                            <div className="font-mono text-[10px] uppercase text-[#6E7482]">
                               {t.buyerRefLabel}
                               {btBadge('BT-10')}
                             </div>
-                            <div className="font-mono font-bold text-slate-900">
+                            <div className="font-mono font-medium text-[#151921]">
                               {selected.buyerReference || '–'}
                             </div>
                           </div>
@@ -708,56 +777,56 @@ export default function RechnungLokalApp({ locale = 'de', offlineProUnlocked = f
 
                       {/* Seller & Buyer Cards */}
                       <div className="grid gap-4 md:grid-cols-2">
-                        <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 text-xs space-y-1">
-                          <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                        <div className="rounded-md border border-[#DDD9CE] bg-[#FAF9F5] p-4 text-xs space-y-1">
+                          <div className="font-mono text-[10px] uppercase tracking-wider text-[#6E7482]">
                             {t.sellerLabel}
                           </div>
-                          <div className="text-sm font-bold text-slate-900">
+                          <div className="text-sm font-semibold text-[#151921]">
                             {selected.seller?.name || '–'}
                             {btBadge('BT-27')}
                           </div>
-                          {selected.seller?.street && <div className="text-slate-700">{selected.seller.street}</div>}
-                          <div className="text-slate-700">
+                          {selected.seller?.street && <div className="text-[#3B414D]">{selected.seller.street}</div>}
+                          <div className="text-[#3B414D]">
                             {[selected.seller?.postalCode, selected.seller?.city, selected.seller?.country]
                               .filter(Boolean)
                               .join(' ')}
                             {btBadge('BT-40')}
                           </div>
-                          <div className="pt-1 font-mono text-[11px] text-slate-600">
-                            VAT/USt-IdNr.: <strong>{selected.seller?.vatId || selected.seller?.taxNumber || '–'}</strong>
+                          <div className="pt-1 font-mono text-[11px] text-[#525866]">
+                            VAT/USt-IdNr.: <strong className="text-[#151921]">{selected.seller?.vatId || selected.seller?.taxNumber || '–'}</strong>
                             {btBadge('BT-31')}
                           </div>
                           {selected.seller?.electronicAddress && (
-                            <div className="font-mono text-[11px] text-slate-500">
+                            <div className="font-mono text-[11px] text-[#6E7482]">
                               Endpoint: {selected.seller.electronicAddress}
                               {btBadge('BT-34')}
                             </div>
                           )}
                         </div>
 
-                        <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 text-xs space-y-1">
-                          <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                        <div className="rounded-md border border-[#DDD9CE] bg-[#FAF9F5] p-4 text-xs space-y-1">
+                          <div className="font-mono text-[10px] uppercase tracking-wider text-[#6E7482]">
                             {t.buyerLabel}
                           </div>
-                          <div className="text-sm font-bold text-slate-900">
+                          <div className="text-sm font-semibold text-[#151921]">
                             {selected.buyer?.name || '–'}
                             {btBadge('BT-44')}
                           </div>
-                          {selected.buyer?.street && <div className="text-slate-700">{selected.buyer.street}</div>}
-                          <div className="text-slate-700">
+                          {selected.buyer?.street && <div className="text-[#3B414D]">{selected.buyer.street}</div>}
+                          <div className="text-[#3B414D]">
                             {[selected.buyer?.postalCode, selected.buyer?.city, selected.buyer?.country]
                               .filter(Boolean)
                               .join(' ')}
                             {btBadge('BT-55')}
                           </div>
                           {selected.buyer?.vatId && (
-                            <div className="pt-1 font-mono text-[11px] text-slate-600">
-                              VAT/USt-IdNr.: <strong>{selected.buyer.vatId}</strong>
+                            <div className="pt-1 font-mono text-[11px] text-[#525866]">
+                              VAT/USt-IdNr.: <strong className="text-[#151921]">{selected.buyer.vatId}</strong>
                               {btBadge('BT-48')}
                             </div>
                           )}
                           {selected.buyer?.electronicAddress && (
-                            <div className="font-mono text-[11px] text-slate-500">
+                            <div className="font-mono text-[11px] text-[#6E7482]">
                               Endpoint: {selected.buyer.electronicAddress}
                               {btBadge('BT-49')}
                             </div>
@@ -767,39 +836,39 @@ export default function RechnungLokalApp({ locale = 'de', offlineProUnlocked = f
 
                       {/* Line Items Table */}
                       {(selected.lineItems?.length ?? 0) > 0 && (
-                        <div className="overflow-x-auto rounded-xl border border-slate-200">
+                        <div className="overflow-x-auto rounded-md border border-[#DDD9CE]">
                           <table className="w-full min-w-[560px] text-left text-xs">
                             <thead>
-                              <tr className="border-b border-slate-200 bg-slate-50 text-[11px] uppercase text-slate-500">
-                                <th className="px-3.5 py-2.5">{t.linePos}</th>
-                                <th className="px-3.5 py-2.5">
+                              <tr className="border-b border-[#DDD9CE] bg-[#EFECE4]/70 font-mono text-[11px] uppercase text-[#525866]">
+                                <th className="px-3.5 py-2.5 font-medium">{t.linePos}</th>
+                                <th className="px-3.5 py-2.5 font-medium">
                                   {t.lineDesc}
                                   {btBadge('BT-153')}
                                 </th>
-                                <th className="px-3.5 py-2.5 text-right">{t.lineQty}</th>
-                                <th className="px-3.5 py-2.5 text-right">{t.linePrice}</th>
-                                <th className="px-3.5 py-2.5 text-right">{t.lineVat}</th>
-                                <th className="px-3.5 py-2.5 text-right">
+                                <th className="px-3.5 py-2.5 text-right font-medium">{t.lineQty}</th>
+                                <th className="px-3.5 py-2.5 text-right font-medium">{t.linePrice}</th>
+                                <th className="px-3.5 py-2.5 text-right font-medium">{t.lineVat}</th>
+                                <th className="px-3.5 py-2.5 text-right font-medium">
                                   {t.lineTotal}
                                   {btBadge('BT-131')}
                                 </th>
                               </tr>
                             </thead>
-                            <tbody className="divide-y divide-slate-100">
+                            <tbody className="divide-y divide-[#ECE9E0]">
                               {selected.lineItems?.map((li) => (
                                 <tr key={li.lineId}>
-                                  <td className="px-3.5 py-2.5 tabular-nums text-slate-500">{li.lineId}</td>
-                                  <td className="px-3.5 py-2.5 font-medium text-slate-900">{li.description || '–'}</td>
-                                  <td className="px-3.5 py-2.5 text-right tabular-nums text-slate-700">
+                                  <td className="px-3.5 py-2.5 font-mono tabular-nums text-[#6E7482]">{li.lineId}</td>
+                                  <td className="px-3.5 py-2.5 font-medium text-[#151921]">{li.description || '–'}</td>
+                                  <td className="px-3.5 py-2.5 text-right font-mono tabular-nums text-[#3B414D]">
                                     {li.quantity ?? '–'} {li.unitCode}
                                   </td>
-                                  <td className="px-3.5 py-2.5 text-right tabular-nums text-slate-700">
+                                  <td className="px-3.5 py-2.5 text-right font-mono tabular-nums text-[#3B414D]">
                                     {fmtMoney(li.unitPrice, selected.currency, locale)}
                                   </td>
-                                  <td className="px-3.5 py-2.5 text-right tabular-nums text-slate-600">
+                                  <td className="px-3.5 py-2.5 text-right font-mono tabular-nums text-[#525866]">
                                     {li.vatRate !== null ? `${li.vatRate}%` : li.vatCategory || '–'}
                                   </td>
-                                  <td className="px-3.5 py-2.5 text-right tabular-nums font-bold text-slate-900">
+                                  <td className="px-3.5 py-2.5 text-right font-mono tabular-nums font-medium text-[#151921]">
                                     {fmtMoney(li.lineTotal, selected.currency, locale)}
                                   </td>
                                 </tr>
@@ -811,44 +880,44 @@ export default function RechnungLokalApp({ locale = 'de', offlineProUnlocked = f
 
                       {/* Payment + Totals Grid */}
                       <div className="grid gap-4 md:grid-cols-12">
-                        <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-xs md:col-span-7 space-y-1.5">
-                          <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                        <div className="rounded-md border border-[#DDD9CE] bg-[#FAF9F5] p-4 text-xs md:col-span-7 space-y-1.5">
+                          <div className="font-mono text-[10px] uppercase tracking-wider text-[#6E7482]">
                             {t.paymentLabel}
                           </div>
                           <div>
                             IBAN{btBadge('BT-84')}:{' '}
-                            <strong className="font-mono text-slate-900">{selected.payment?.iban || '–'}</strong>
+                            <strong className="font-mono text-[#151921]">{selected.payment?.iban || '–'}</strong>
                           </div>
                           {selected.payment?.bic && (
                             <div>
                               BIC{btBadge('BT-86')}:{' '}
-                              <span className="font-mono text-slate-800">{selected.payment.bic}</span>
+                              <span className="font-mono text-[#3B414D]">{selected.payment.bic}</span>
                             </div>
                           )}
                           {selected.payment?.remittanceInfo && (
                             <div>
                               Ref.{btBadge('BT-83')}:{' '}
-                              <span className="font-mono text-slate-800">{selected.payment.remittanceInfo}</span>
+                              <span className="font-mono text-[#3B414D]">{selected.payment.remittanceInfo}</span>
                             </div>
                           )}
                           {selected.payment?.paymentTerms && (
-                            <div className="pt-1 text-slate-600">
+                            <div className="pt-1 text-[#525866]">
                               {selected.payment.paymentTerms}
                               {btBadge('BT-20')}
                             </div>
                           )}
                           {(selected.notes?.length ?? 0) > 0 && (
-                            <div className="pt-1 text-slate-600 italic">{selected.notes?.[0]}</div>
+                            <div className="pt-1 text-[#525866] italic">{selected.notes?.[0]}</div>
                           )}
                         </div>
 
-                        <div className="rounded-lg border border-[#DDD9CE] bg-[#FAF9F5] p-4 text-xs text-[#3B414D] md:col-span-5 space-y-2">
+                        <div className="rounded-md border border-[#DDD9CE] bg-[#FAF9F5] p-4 text-xs text-[#3B414D] md:col-span-5 space-y-2">
                           <div className="flex justify-between">
                             <span>
                               {t.netLabel}
                               {btBadge('BT-109')}
                             </span>
-                            <span className="tabular-nums font-medium text-[#151921]">
+                            <span className="font-mono tabular-nums font-medium text-[#151921]">
                               {fmtMoney(selected.totals?.taxBasisTotal, selected.currency, locale)}
                             </span>
                           </div>
@@ -857,7 +926,7 @@ export default function RechnungLokalApp({ locale = 'de', offlineProUnlocked = f
                               {t.vatLabel}
                               {btBadge('BT-110')}
                             </span>
-                            <span className="tabular-nums font-medium text-[#151921]">
+                            <span className="font-mono tabular-nums font-medium text-[#151921]">
                               {fmtMoney(selected.totals?.taxTotal, selected.currency, locale)}
                             </span>
                           </div>
@@ -866,7 +935,7 @@ export default function RechnungLokalApp({ locale = 'de', offlineProUnlocked = f
                               {t.grossLabel}
                               {btBadge('BT-112')}
                             </span>
-                            <span className="tabular-nums">
+                            <span className="font-mono tabular-nums">
                               {fmtMoney(selected.totals?.grossTotal, selected.currency, locale)}
                             </span>
                           </div>
@@ -875,7 +944,7 @@ export default function RechnungLokalApp({ locale = 'de', offlineProUnlocked = f
                               {t.duePayableLabel}
                               {btBadge('BT-115')}
                             </span>
-                            <span className="tabular-nums">
+                            <span className="font-mono tabular-nums">
                               {fmtMoney(selected.totals?.duePayable, selected.currency, locale)}
                             </span>
                           </div>
@@ -890,29 +959,29 @@ export default function RechnungLokalApp({ locale = 'de', offlineProUnlocked = f
               {activeTab === 'audit' && (
                 <div className="p-6 space-y-4 text-xs">
                   {(selected.errors?.length ?? 0) === 0 && !selected.error ? (
-                    <div className="flex items-center gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-emerald-900 font-semibold">
-                      <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-600" />
+                    <div className="flex items-center gap-2.5 rounded-md border border-[#C5DFCF] bg-[#EAF3EE] p-4 font-medium text-[#1B5E42]">
+                      <CheckCircle2 className="h-5 w-5 shrink-0 text-[#1B5E42]" />
                       <span>{t.noErrorsText}</span>
                     </div>
                   ) : (
                     <div className="space-y-2">
                       {selected.error && (
-                        <div className="rounded-xl border border-red-200 bg-red-50 p-3.5 text-red-900 font-semibold">
+                        <div className="rounded-md border border-[#E6C4C4] bg-[#FBF0F0] p-3.5 font-medium text-[#7A1E1F]">
                           {selected.error}
                         </div>
                       )}
                       {(selected.errors ?? []).map((err, i) => (
                         <div
                           key={`${err.ruleId}-${i}`}
-                          className="flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 p-3.5 text-red-950"
+                          className="flex items-start gap-2.5 rounded-md border border-[#E6C4C4] bg-[#FBF0F0] p-3.5 text-[#7A1E1F]"
                         >
-                          <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-600" />
+                          <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#9E2A2B]" />
                           <div>
-                            <div className="font-mono font-bold">
+                            <div className="font-mono font-semibold">
                               {err.ruleId}
-                              {err.btRef ? ` • ${err.btRef}` : ''} ({err.field})
+                              {err.btRef ? ` · ${err.btRef}` : ''} ({err.field})
                             </div>
-                            <p className="mt-0.5 text-red-900">{err.message}</p>
+                            <p className="mt-0.5 text-[#5D191A]">{err.message}</p>
                           </div>
                         </div>
                       ))}
@@ -924,13 +993,13 @@ export default function RechnungLokalApp({ locale = 'de', offlineProUnlocked = f
                       {selected.warnings?.map((w, i) => (
                         <div
                           key={`${w.ruleId}-${i}`}
-                          className="flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 p-3 text-amber-950"
+                          className="flex items-start gap-2.5 rounded-md border border-[#D4B886] bg-[#FBF6EA] p-3 text-[#4E340B]"
                         >
-                          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+                          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#8A5A12]" />
                           <div>
-                            <div className="font-mono font-bold">
+                            <div className="font-mono font-semibold">
                               {w.ruleId}
-                              {w.btRef ? ` • ${w.btRef}` : ''}
+                              {w.btRef ? ` · ${w.btRef}` : ''}
                             </div>
                             <p className="mt-0.5">{w.message}</p>
                           </div>
@@ -939,15 +1008,15 @@ export default function RechnungLokalApp({ locale = 'de', offlineProUnlocked = f
                     </div>
                   )}
 
-                  <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-1 text-slate-700">
-                    <div className="font-bold text-slate-900">{t.extractionDetails}</div>
+                  <div className="rounded-md border border-[#DDD9CE] bg-[#FAF9F5] p-4 space-y-1 text-[#525866]">
+                    <div className="font-semibold text-[#151921]">{t.extractionDetails}</div>
                     <div>
-                      Status: <code className="font-mono font-bold">{selected.extractionStatus}</code> • Conformance:{' '}
-                      <code className="font-mono font-bold">{selected.conformanceStatus}</code> • Streams scanned:{' '}
-                      <strong>{selected.extraction.streamsScanned}</strong>
+                      Status: <code className="font-mono font-semibold text-[#151921]">{selected.extractionStatus}</code> · Conformance:{' '}
+                      <code className="font-mono font-semibold text-[#151921]">{selected.conformanceStatus}</code> · Streams:{' '}
+                      <strong className="text-[#151921]">{selected.extraction.streamsScanned}</strong>
                     </div>
                     {selected.guidelineId && (
-                      <div className="truncate font-mono text-[11px] text-slate-500">
+                      <div className="truncate font-mono text-[11px] text-[#6E7482]">
                         BT-24 GuidelineID: {selected.guidelineId}
                       </div>
                     )}
@@ -967,7 +1036,7 @@ export default function RechnungLokalApp({ locale = 'de', offlineProUnlocked = f
                         setCopiedXml(true);
                         setTimeout(() => setCopiedXml(false), 1800);
                       }}
-                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-800 hover:bg-slate-50"
+                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-[#C9C4B8] bg-white px-3 py-1.5 text-xs font-medium text-[#151921] hover:border-[#183153]"
                     >
                       <Copy className="h-3.5 w-3.5" />
                       {copiedXml ? t.copiedText : t.copyXmlBtn}
@@ -982,14 +1051,14 @@ export default function RechnungLokalApp({ locale = 'de', offlineProUnlocked = f
                             'application/xml;charset=utf-8'
                           )
                         }
-                        className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-800 hover:bg-slate-50"
+                        className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-[#C9C4B8] bg-white px-3 py-1.5 text-xs font-medium text-[#151921] hover:border-[#183153]"
                       >
                         <Download className="h-3.5 w-3.5" />
                         {t.downloadXmlBtn}
                       </button>
                     )}
                   </div>
-                  <pre className="max-h-[420px] overflow-auto rounded-lg border border-[#DDD9CE] bg-[#151921] p-4 font-mono text-[11px] leading-relaxed text-[#E6E4DC]">
+                  <pre className="max-h-[420px] overflow-auto rounded-md border border-[#DDD9CE] bg-[#151921] p-4 font-mono text-[11px] leading-relaxed text-[#E6E4DC]">
                     {selected.rawXml || '<!-- No XML extracted -->'}
                   </pre>
                 </div>
