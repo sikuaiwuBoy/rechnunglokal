@@ -137,6 +137,15 @@ describe('RechnungLokal EU E-Invoice Engine (DE / FR / BE)', () => {
     expect(ruleIds.has('BR-CO-15')).toBe(true);
   });
 
+  it('rejects a 0.01 EUR gross total mismatch under BR-CO-15 (exact cent check)', () => {
+    const offByOneCentXml = DEMO_GERMAN_ZUGFERD_XML.replace('<ram:GrandTotalAmount>1428.00</ram:GrandTotalAmount>', '<ram:GrandTotalAmount>1428.01</ram:GrandTotalAmount>');
+    const res = validateInvoiceXml(offByOneCentXml, { source: 'one-cent-off.xml' });
+    expect(res.isValid).toBe(false);
+    expect(res.conformanceStatus).toBe('FAIL');
+    const ruleIds = new Set((res.errors ?? []).map((e) => e.ruleId));
+    expect(ruleIds.has('BR-CO-15')).toBe(true);
+  });
+
   it('extracts FlateDecode ZUGFeRD XML from hybrid PDF/A-3 while ignoring XMP streams', async () => {
     const xmp = new TextEncoder().encode('<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF/></x:xmpmeta>');
     const zXml = await deflateBytes(DEMO_GERMAN_ZUGFERD_XML);

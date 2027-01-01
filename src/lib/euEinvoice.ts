@@ -175,7 +175,7 @@ function round2(n: number): number {
   return Math.round((Number(n) + Number.EPSILON) * 100) / 100;
 }
 
-function approxEq(a: number | null, b: number | null, tol = 0.02): boolean {
+function approxEq(a: number | null, b: number | null, tol = 0.001): boolean {
   if (a === null || b === null) return false;
   return Math.abs(a - b) <= tol;
 }
@@ -977,7 +977,7 @@ export function validateInvoiceXml(xmlString: string, options: ValidateOptions =
     for (const it of data.lineItems) {
       if (it.quantity !== null && it.unitPrice !== null && it.lineTotal !== null) {
         const expectedLine = round2(it.quantity * it.unitPrice);
-        if (!approxEq(expectedLine, it.lineTotal)) {
+        if (!approxEq(expectedLine, it.lineTotal, 0.02)) {
           addWarn('BR-LINE-SUM', 'BT-131', `lineItems[${it.lineId}]`, `Qty (${it.quantity}) * Price (${it.unitPrice}) = ${expectedLine} != LineTotal (${it.lineTotal}).`);
         }
       }
