@@ -34,6 +34,6 @@ npm test
 
 ## License & contact
 
-Core web app and parsers are released under the [MIT License](LICENSE). Single invoices and printable A4 PDF exports are free permanently on [rechnunglokal.me](https://rechnunglokal.me).
+Core web app and parsers are released under the [MIT License](LICENSE). Single invoices and printable A4 PDF exports are free permanently on [rechnunglokal.me](https://rechnunglokal.me); a separate paid offline desktop / unlimited batch Pro edition (`39 €` single / `99 €` team one-time) is also offered on the site.
 
-Questions or edge-case XML/PDF reports: `kontakt@rechnunglokal.me`
+Maintained by `oujindo` (RechnungLokal) — questions or edge-case XML/PDF reports: `kontakt@rechnunglokal.me`
